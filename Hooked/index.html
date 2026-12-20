@@ -1,0 +1,1749 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hooked</title>
+  <style>
+    :root {
+      --bg: #0b0c10;
+      --surface: #12141a;
+      --surface-2: #181b23;
+      --surface-3: #1f232d;
+      --border: #242836;
+      --border-strong: #323849;
+      --text: #e9ebf1;
+      --muted: #8a90a2;
+      --faint: #5d6375;
+      --accent: #8b7cff;
+      --accent-2: #c04dff;
+      --good: #22c55e;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+      --info: #38bdf8;
+      --radius: 14px;
+      --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; }
+    body {
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 15px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    svg.icon { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+    /* ---------- Layout ---------- */
+    .app { display: grid; grid-template-columns: 228px 1fr; min-height: 100vh; }
+    .sidebar {
+      position: sticky; top: 0; height: 100vh;
+      display: flex; flex-direction: column;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 20px 14px;
+    }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 10px;
+      display: grid; place-items: center;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      box-shadow: 0 6px 18px -6px rgba(139, 124, 255, 0.7);
+      color: white;
+    }
+    .brand-mark svg.icon { width: 20px; height: 20px; stroke-width: 2.2; }
+    .nav-label { color: var(--faint); font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; padding: 0 10px; margin: 6px 0 8px; }
+    .nav { display: flex; flex-direction: column; gap: 2px; }
+    .nav-item {
+      position: relative;
+      display: flex; align-items: center; gap: 12px;
+      width: 100%; padding: 10px 12px;
+      background: transparent; border: none; border-radius: 10px;
+      color: var(--muted); font: inherit; font-weight: 600; text-align: left;
+      cursor: pointer;
+      transition: background 0.2s var(--ease), color 0.2s var(--ease);
+    }
+    .nav-item:hover { background: var(--surface-2); color: var(--text); }
+    .nav-item.active { background: var(--surface-3); color: var(--text); }
+    .nav-item::before {
+      content: ""; position: absolute; left: -14px; top: 8px; bottom: 8px; width: 3px;
+      border-radius: 0 3px 3px 0; background: var(--accent);
+      transform: scaleY(0); transition: transform 0.25s var(--ease);
+    }
+    .nav-item.active::before { transform: scaleY(1); }
+    .nav-item.active svg.icon { color: var(--accent); }
+    .badge { margin-left: auto; font-size: 0.72rem; font-weight: 700; color: var(--muted); background: var(--surface-3); border-radius: 999px; padding: 1px 8px; }
+    .side-foot { margin-top: auto; padding: 12px 10px 0; border-top: 1px solid var(--border); color: var(--faint); font-size: 0.8rem; }
+
+    .main { padding: 28px 24px 60px; min-width: 0; }
+    .topbar { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
+    .topbar h1 { margin: 0; font-size: 1.6rem; letter-spacing: -0.5px; }
+    .topbar p { margin: 4px 0 0; color: var(--muted); }
+
+    /* ---------- Pages and motion ---------- */
+    .page { display: none; }
+    .page.active { display: block; animation: pageIn 0.4s var(--ease) both; }
+    @keyframes pageIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+    .rise { animation: rise 0.5s var(--ease) both; animation-delay: calc(var(--i, 0) * 60ms); }
+    @keyframes rise { from { opacity: 0; transform: translateY(12px) scale(0.99); } to { opacity: 1; transform: none; } }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0ms !important; transition-duration: 0.01ms !important; }
+    }
+
+    /* ---------- Cards ---------- */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 16px;
+      transition: border-color 0.25s var(--ease), transform 0.25s var(--ease);
+    }
+    .card-title { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 14px; font-size: 0.95rem; font-weight: 700; }
+    .card-title .sub { color: var(--muted); font-weight: 500; font-size: 0.82rem; }
+    .grid { display: grid; gap: 16px; }
+    .kpis { grid-template-columns: repeat(auto-fit, minmax(112px, 1fr)); margin-bottom: 16px; }
+    .kpis .card { margin: 0; }
+    .kpi-label { color: var(--muted); font-size: 0.82rem; font-weight: 600; }
+    .kpi-value { font-size: 1.9rem; font-weight: 800; letter-spacing: -0.5px; margin-top: 6px; font-variant-numeric: tabular-nums; }
+    .kpi-sub { color: var(--faint); font-size: 0.8rem; margin-top: 2px; }
+    .stats3 { grid-template-columns: minmax(210px, 1.6fr) 1fr 1fr; }
+    .two { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+    .two > .card { margin: 0; }
+
+    /* ---------- Forms ---------- */
+    label.field { display: block; font-weight: 600; font-size: 0.88rem; margin: 0 0 8px; }
+    label.field .hint { color: var(--muted); font-weight: 400; }
+    input, select, textarea {
+      width: 100%;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 14px;
+      font: inherit;
+      margin-bottom: 16px;
+      transition: border-color 0.2s var(--ease), box-shadow 0.2s var(--ease);
+    }
+    input::placeholder, textarea::placeholder { color: var(--faint); }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(139, 124, 255, 0.22); }
+    textarea { min-height: 96px; resize: vertical; }
+    select {
+      appearance: none; -webkit-appearance: none; padding-right: 38px; cursor: pointer;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a90a2' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right 12px center; background-size: 16px;
+    }
+    .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 14px; }
+
+    /* ---------- Buttons ---------- */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      height: 40px; padding: 0 16px;
+      border-radius: 10px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text);
+      font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap;
+      transition: transform 0.15s var(--ease), background 0.2s var(--ease), border-color 0.2s var(--ease), box-shadow 0.2s var(--ease), color 0.2s var(--ease);
+    }
+    .btn:hover { border-color: var(--border-strong); background: var(--surface-3); transform: translateY(-1px); }
+    .btn:active { transform: scale(0.98); }
+    .btn:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(139, 124, 255, 0.35); }
+    .btn.primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      border-color: transparent; color: white;
+      box-shadow: 0 8px 22px -10px rgba(139, 124, 255, 0.8);
+    }
+    .btn.primary:hover { box-shadow: 0 10px 26px -8px rgba(139, 124, 255, 0.9); filter: brightness(1.06); }
+    .btn.block { width: 100%; height: 46px; }
+    .btn.sm { height: 32px; padding: 0 11px; font-size: 0.83rem; border-radius: 8px; gap: 6px; }
+    .btn.sm svg.icon { width: 15px; height: 15px; }
+    .btn.ghost { background: transparent; }
+    .btn.ghost:hover { background: var(--surface-2); }
+    .btn.saved { color: var(--accent); border-color: rgba(139, 124, 255, 0.45); }
+    .actions { display: flex; flex-wrap: wrap; gap: 6px; }
+
+    /* ---------- Hook cards ---------- */
+    .hook { padding: 18px 20px; }
+    .hook:hover { border-color: var(--border-strong); transform: translateY(-2px); }
+    .chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px;
+      color: var(--accent); background: rgba(139, 124, 255, 0.12);
+      border-radius: 999px; padding: 3px 10px;
+    }
+    .hook .line { font-size: 1.12rem; font-weight: 650; margin: 10px 0 8px; letter-spacing: -0.1px; }
+    .hook .tip { display: flex; gap: 8px; color: var(--muted); font-size: 0.88rem; margin: 0 0 14px; }
+    .hook .tip svg.icon { width: 16px; height: 16px; margin-top: 2px; color: var(--faint); }
+    .info-strip {
+      display: flex; gap: 10px; align-items: flex-start;
+      background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.25);
+      color: #bfe6fb; border-radius: 12px; padding: 12px 14px; margin-bottom: 16px; font-size: 0.9rem;
+    }
+    .info-strip svg.icon { color: var(--info); margin-top: 1px; }
+
+    /* Skeleton loading */
+    .skeleton { height: 118px; position: relative; overflow: hidden; }
+    .skeleton::after {
+      content: ""; position: absolute; inset: 0;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.04), transparent);
+      animation: shimmer 1s infinite;
+    }
+    @keyframes shimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+
+    /* ---------- Score pieces ---------- */
+    .ring { position: relative; flex: none; }
+    .ring svg { width: 100%; height: 100%; display: block; }
+    .ring-bg { stroke: var(--surface-3); fill: none; }
+    .ring-fg { fill: none; transition: stroke-dashoffset 1.1s var(--ease); }
+    .ring-num { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.5px; }
+    .score-head { display: flex; align-items: center; gap: 18px; margin-bottom: 16px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 0.8rem; font-weight: 700;
+      padding: 3px 10px; border-radius: 999px;
+      background: var(--surface-3); color: var(--text);
+    }
+    .pill .dot { width: 7px; height: 7px; border-radius: 50%; }
+    .meter { flex: 1; height: 8px; background: var(--surface-3); border-radius: 999px; overflow: hidden; }
+    .meter-fill { height: 100%; width: 0; border-radius: 999px; transition: width 0.9s var(--ease); }
+    .checks { list-style: none; margin: 0; padding: 0; }
+    .checks li { display: flex; gap: 10px; padding: 8px 0; border-top: 1px solid var(--border); font-size: 0.92rem; }
+    .checks li:first-child { border-top: none; padding-top: 0; }
+    .checks svg.icon { width: 17px; height: 17px; margin-top: 2px; }
+    .lvl-good svg.icon { color: var(--good); }
+    .lvl-warn svg.icon { color: var(--warn); }
+    .lvl-tip svg.icon { color: var(--info); }
+
+    .part { display: grid; grid-template-columns: 130px 1fr 44px; align-items: center; gap: 14px; margin: 12px 0; font-size: 0.9rem; }
+    .part .name { font-weight: 600; color: var(--muted); }
+    .part .num { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+    .stat-big { font-size: 1.35rem; font-weight: 800; margin-top: 6px; }
+    .marked { font-size: 1.2rem; font-weight: 650; line-height: 1.8; margin: 0 0 14px; }
+    .marked span { border-radius: 5px; padding: 1px 4px; }
+    .hl-intro { color: var(--bad); text-decoration: line-through; text-decoration-thickness: 2px; }
+    .hl-weak  { color: #fbbf5a; background: rgba(245, 158, 11, 0.14); }
+    .hl-power { color: #4ade80; background: rgba(34, 197, 94, 0.14); }
+    .hl-you   { color: #c4b5fd; background: rgba(139, 124, 255, 0.18); }
+    .hl-num   { color: #7dd3fc; background: rgba(56, 189, 248, 0.14); }
+    .legend { display: flex; flex-wrap: wrap; gap: 8px 14px; font-size: 0.8rem; }
+    .legend span { border-radius: 5px; padding: 2px 7px; }
+
+    /* ---------- Compare ---------- */
+    .verdict { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .verdict h2 { margin: 0; font-size: 1.35rem; letter-spacing: -0.3px; }
+    .verdict p { margin: 2px 0 0; color: var(--muted); }
+    .side.winner { border-color: rgba(139, 124, 255, 0.6); box-shadow: 0 0 0 1px rgba(139, 124, 255, 0.25), 0 12px 30px -18px rgba(139, 124, 255, 0.8); }
+    .side .who { display: flex; align-items: center; justify-content: space-between; color: var(--muted); font-weight: 700; font-size: 0.78rem; letter-spacing: 1px; text-transform: uppercase; }
+    .side .line { font-size: 1.05rem; font-weight: 650; margin: 10px 0 14px; }
+    .cmp-row { display: grid; grid-template-columns: 120px 1fr 34px 1fr 34px; gap: 12px; align-items: center; margin: 12px 0; font-size: 0.88rem; }
+    .cmp-row .name { font-weight: 600; color: var(--muted); }
+    .cmp-row .num { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .cmp-row .num.win { color: var(--text); }
+    .cmp-row .num.lose { color: var(--faint); }
+    .cmp-head { color: var(--faint); font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; }
+
+    /* ---------- Dashboard ---------- */
+    .chart-wrap { position: relative; }
+    .chart-wrap svg { width: 100%; height: auto; display: block; overflow: visible; }
+    .chart-bar { fill: var(--accent); transform-box: fill-box; transform-origin: bottom; animation: grow 0.7s var(--ease) both; transition: opacity 0.2s; }
+    @keyframes grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+    .chart-wrap.hovering .chart-bar { opacity: 0.35; }
+    .chart-wrap.hovering .chart-bar.on { opacity: 1; }
+    .axis-text { fill: var(--faint); font-size: 11px; }
+    .grid-line { stroke: var(--border); stroke-width: 1; }
+    .ref-line { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 4 4; }
+    .tooltip {
+      position: absolute; pointer-events: none; z-index: 5;
+      background: var(--surface-3); border: 1px solid var(--border-strong);
+      border-radius: 10px; padding: 10px 12px; font-size: 0.82rem; max-width: 240px;
+      box-shadow: 0 12px 30px -12px rgba(0, 0, 0, 0.7);
+      opacity: 0; transform: translateY(4px); transition: opacity 0.15s, transform 0.15s;
+    }
+    .tooltip.show { opacity: 1; transform: none; }
+    .tooltip strong { font-size: 1rem; }
+    .tooltip .t { color: var(--muted); margin-top: 4px; }
+
+    .quick { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px; margin: 0 0 6px; border-radius: 10px; border: 1px solid transparent; background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; transition: background 0.2s var(--ease), border-color 0.2s var(--ease); }
+    .quick:hover { background: var(--surface-2); border-color: var(--border); }
+    .quick .q-icon { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: rgba(139, 124, 255, 0.12); color: var(--accent); flex: none; }
+    .quick .q-text { flex: 1; }
+    .quick .q-name { font-weight: 650; }
+    .quick .q-desc { color: var(--muted); font-size: 0.82rem; }
+    .quick .arrow { color: var(--faint); transition: transform 0.2s var(--ease), color 0.2s; }
+    .quick:hover .arrow { transform: translateX(3px); color: var(--text); }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th { text-align: left; color: var(--faint); font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; padding: 0 10px 10px; }
+    td { padding: 12px 10px; border-top: 1px solid var(--border); vertical-align: middle; }
+    tbody tr { cursor: pointer; transition: background 0.15s; }
+    tbody tr:hover { background: var(--surface-2); }
+    td.hook-cell { max-width: 320px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    td.muted { color: var(--muted); white-space: nowrap; }
+
+    .empty { text-align: center; color: var(--muted); padding: 28px 10px; }
+    .empty svg.icon { width: 28px; height: 28px; color: var(--faint); margin-bottom: 8px; }
+    .section-title { font-size: 0.95rem; font-weight: 700; margin: 24px 0 12px; }
+
+    /* ---------- Website switcher ---------- */
+    .switcher { position: relative; margin-bottom: 18px; }
+    .brand {
+      width: 100%; display: flex; align-items: center; gap: 10px;
+      padding: 6px 8px; border: none; border-radius: 12px;
+      background: transparent; color: var(--text);
+      font: inherit; font-weight: 800; font-size: 1.2rem; letter-spacing: -0.3px; text-align: left;
+      cursor: pointer; transition: background 0.2s var(--ease);
+    }
+    .brand:hover, .brand[aria-expanded="true"] { background: var(--surface-2); }
+    .brand:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(139, 124, 255, 0.35); }
+    .brand > span:not(.chev) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+    .brand .chev { margin-left: auto; display: grid; color: var(--faint); transition: transform 0.25s var(--ease), color 0.2s; }
+    .brand:hover .chev { color: var(--text); }
+    .brand[aria-expanded="true"] .chev { transform: rotate(180deg); }
+    .switcher-menu {
+      position: absolute; top: calc(100% + 6px); left: 0; z-index: 30;
+      width: 270px; padding: 6px;
+      background: var(--surface-2); border: 1px solid var(--border-strong); border-radius: 14px;
+      box-shadow: 0 22px 50px -20px rgba(0, 0, 0, 0.9);
+      opacity: 0; transform: translateY(-6px) scale(0.98); transform-origin: top left; pointer-events: none;
+      transition: opacity 0.2s var(--ease), transform 0.2s var(--ease);
+    }
+    .switcher-menu.open { opacity: 1; transform: none; pointer-events: auto; }
+    .menu-label { color: var(--faint); font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; padding: 8px 10px 6px; }
+    .menu-item { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 10px; color: var(--text); text-decoration: none; transition: background 0.15s; }
+    .menu-item:hover, .menu-item:focus-visible { background: var(--surface-3); outline: none; }
+    .menu-item .brand-mark { width: 30px; height: 30px; border-radius: 9px; box-shadow: none; }
+    .menu-item .brand-mark svg.icon { width: 17px; height: 17px; }
+    .mi-text { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+    .mi-name { font-weight: 700; font-size: 0.92rem; }
+    .mi-desc { color: var(--muted); font-size: 0.8rem; }
+    .mi-check { display: grid; color: var(--accent); }
+    body { transition: opacity 0.22s var(--ease); }
+    body.leaving { opacity: 0; }
+    @media (max-width: 720px) {
+      .switcher { margin: 0; }
+      .switcher-menu { position: fixed; top: 58px; left: 12px; }
+    }
+
+    /* Switch */
+    .switch-row { position: relative; display: flex; align-items: center; gap: 12px; margin: 0 0 16px; cursor: pointer; }
+    .switch-input { position: absolute; opacity: 0; width: 0; height: 0; margin: 0; }
+    .switch { position: relative; flex: none; width: 40px; height: 22px; border-radius: 999px; background: var(--surface-3); border: 1px solid var(--border-strong); transition: background 0.25s var(--ease), border-color 0.25s var(--ease); }
+    .switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--muted); transition: transform 0.25s var(--ease), background 0.25s var(--ease); }
+    .switch-input:checked + .switch { background: var(--accent); border-color: transparent; }
+    .switch-input:checked + .switch::after { transform: translateX(18px); background: white; }
+    .switch-input:disabled + .switch { opacity: 0.4; }
+    .switch-input:disabled ~ span { opacity: 0.6; }
+    .switch-input:focus-visible + .switch { box-shadow: 0 0 0 3px rgba(139, 124, 255, 0.35); }
+    .switch-title { display: block; font-weight: 600; font-size: 0.9rem; }
+    .switch-row .hint { display: block; color: var(--muted); font-size: 0.82rem; }
+
+    /* My Style */
+    .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 18px; }
+    .fact { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+    .fact-value { font-weight: 700; margin: 4px 0 2px; }
+    .chip-rows { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+    .chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .chip.plain { text-transform: none; letter-spacing: 0; font-size: 0.8rem; color: var(--text); background: var(--surface-3); }
+    .chip.mine { color: #f0abfc; background: rgba(192, 77, 255, 0.14); }
+    .sample { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 0; border-top: 1px solid var(--border); font-size: 0.92rem; }
+    .sample:first-child { border-top: none; }
+    .icon-btn { display: grid; place-items: center; width: 28px; height: 28px; flex: none; border: none; border-radius: 8px; background: transparent; color: var(--faint); cursor: pointer; transition: background 0.2s, color 0.2s; }
+    .icon-btn:hover { background: var(--surface-3); color: var(--text); }
+    .icon-btn svg.icon { width: 15px; height: 15px; }
+
+    .toast {
+      position: fixed; bottom: 24px; left: 50%; z-index: 20;
+      display: flex; align-items: center; gap: 8px;
+      background: var(--surface-3); border: 1px solid var(--border-strong); color: var(--text);
+      font-weight: 600; font-size: 0.9rem;
+      padding: 10px 16px; border-radius: 12px;
+      box-shadow: 0 14px 34px -14px rgba(0, 0, 0, 0.8);
+      opacity: 0; transform: translate(-50%, 12px); transition: opacity 0.25s var(--ease), transform 0.25s var(--ease);
+      pointer-events: none;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .toast svg.icon { color: var(--good); }
+
+    /* ---------- Small screens ---------- */
+    @media (max-width: 720px) {
+      .app { grid-template-columns: 1fr; }
+      .sidebar { position: sticky; height: auto; flex-direction: row; align-items: center; gap: 8px; padding: 10px 12px; z-index: 10; border-right: none; border-bottom: 1px solid var(--border); overflow-x: auto; }
+      .brand { padding: 0 8px 0 0; }
+      .brand span, .nav-label, .side-foot { display: none; }
+      .nav { flex-direction: row; }
+      .nav-item { width: auto; padding: 8px 10px; }
+      .nav-item::before { display: none; }
+      .main { padding: 20px 16px 50px; }
+      .stats3 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="switcher">
+        <button class="brand" id="switcher-btn" aria-haspopup="true" aria-expanded="false" title="Switch website">
+          <div class="brand-mark" data-icon="hook"></div><span>Hooked</span><span class="chev" data-icon="chevron"></span>
+        </button>
+        <div class="switcher-menu" id="switcher-menu" role="menu"></div>
+      </div>
+      <div class="nav-label">Menu</div>
+      <nav class="nav">
+        <button class="nav-item active" data-page="dashboard"><i data-icon="grid"></i><span>Dashboard</span></button>
+        <button class="nav-item" data-page="generate"><i data-icon="sparkle"></i><span>Generate</span></button>
+        <button class="nav-item" data-page="improve"><i data-icon="pen"></i><span>Improve</span></button>
+        <button class="nav-item" data-page="analyze"><i data-icon="pulse"></i><span>Analyze</span></button>
+        <button class="nav-item" data-page="compare"><i data-icon="scale"></i><span>Compare</span></button>
+        <button class="nav-item" data-page="style"><i data-icon="user"></i><span>My Style</span></button>
+        <button class="nav-item" data-page="library"><i data-icon="bookmark"></i><span>Library</span><span class="badge" id="saved-count">0</span></button>
+      </nav>
+      <div class="side-foot">Made by Ihsan</div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <h1 id="page-title">Dashboard</h1>
+          <p id="page-sub">Your hook stats at a glance.</p>
+        </div>
+        <button class="btn primary" id="new-hook-btn"><i data-icon="sparkle"></i>New hook</button>
+      </header>
+
+      <!-- DASHBOARD -->
+      <section class="page active" id="page-dashboard">
+        <div class="grid kpis" id="kpis"></div>
+        <div class="grid two" style="margin-bottom:16px">
+          <div class="card">
+            <div class="card-title">Recent scores <span class="sub">Last 12 hooks scored</span></div>
+            <div id="chart"></div>
+          </div>
+          <div class="card">
+            <div class="card-title">Quick actions</div>
+            <div id="quick"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">Recent hooks <span class="sub">Click a row to analyze it again</span></div>
+          <div id="recent"></div>
+        </div>
+      </section>
+
+      <!-- GENERATE -->
+      <section class="page" id="page-generate">
+        <div class="card">
+          <label class="field" for="topic">What is your video about? <span class="hint">A few words is enough</span></label>
+          <input id="topic" placeholder="e.g. Minecraft builds, the perfect pasta, saving money">
+          <div class="form-row">
+            <div>
+              <label class="field" for="platform">Platform</label>
+              <select id="platform">
+                <option value="tiktok">TikTok</option>
+                <option value="shorts">YouTube Shorts</option>
+                <option value="reels">Instagram Reels</option>
+                <option value="youtube">YouTube (long video)</option>
+              </select>
+            </div>
+            <div>
+              <label class="field" for="style">Hook style</label>
+              <select id="style">
+                <option value="mix">Mix of styles</option>
+                <option value="curiosity">Curiosity</option>
+                <option value="bold">Bold claim</option>
+                <option value="story">Story</option>
+                <option value="question">Question</option>
+                <option value="list">List</option>
+                <option value="challenge">Challenge</option>
+                <option value="relatable">Relatable</option>
+              </select>
+            </div>
+          </div>
+          <label class="switch-row" for="use-style">
+            <input type="checkbox" id="use-style" class="switch-input">
+            <span class="switch"></span>
+            <span><span class="switch-title">Write in my style</span><span class="hint" id="style-hint"></span></span>
+          </label>
+          <button class="btn primary block" id="make-btn"><i data-icon="sparkle"></i>Generate hooks</button>
+        </div>
+        <div id="make-results"></div>
+      </section>
+
+      <!-- IMPROVE -->
+      <section class="page" id="page-improve">
+        <div class="card">
+          <label class="field" for="my-hook">Your hook <span class="hint">The first thing you say in your video</span></label>
+          <textarea id="my-hook" placeholder="e.g. Hey guys, welcome back to my channel, today I'm going to show you how I make pasta"></textarea>
+          <button class="btn primary block" id="fix-btn"><i data-icon="pen"></i>Improve hook</button>
+        </div>
+        <div id="fix-results"></div>
+      </section>
+
+      <!-- ANALYZE -->
+      <section class="page" id="page-analyze">
+        <div class="card">
+          <label class="field" for="analyze-hook">Hook to analyze <span class="hint">See exactly what works and what doesn't</span></label>
+          <textarea id="analyze-hook" placeholder="e.g. Nobody tells you this about Minecraft builds"></textarea>
+          <button class="btn primary block" id="analyze-btn"><i data-icon="pulse"></i>Analyze hook</button>
+        </div>
+        <div id="analyze-results"></div>
+      </section>
+
+      <!-- COMPARE -->
+      <section class="page" id="page-compare">
+        <div class="card">
+          <div class="form-row">
+            <div>
+              <label class="field" for="hook-a">Hook A</label>
+              <textarea id="hook-a" placeholder="e.g. Hey guys, today I'm making pasta"></textarea>
+            </div>
+            <div>
+              <label class="field" for="hook-b">Hook B</label>
+              <textarea id="hook-b" placeholder="e.g. You're making pasta wrong. Here's why."></textarea>
+            </div>
+          </div>
+          <button class="btn primary block" id="compare-btn"><i data-icon="scale"></i>Compare hooks</button>
+        </div>
+        <div id="compare-results"></div>
+      </section>
+
+      <!-- MY STYLE -->
+      <section class="page" id="page-style">
+        <div class="card">
+          <label class="field" for="style-input">Add hooks you wrote <span class="hint">One per line. The more you add, the more it sounds like you.</span></label>
+          <textarea id="style-input" placeholder="e.g. bro this minecraft build took me 3 days 😭&#10;nobody talks about this pasta trick fr&#10;POV: you finally beat the ender dragon"></textarea>
+          <div class="actions">
+            <button class="btn primary" id="style-add-btn"><i data-icon="user"></i>Add to my style</button>
+            <button class="btn" id="style-import-btn"><i data-icon="bookmark"></i>Import from Library</button>
+          </div>
+          <label class="switch-row" for="learn-toggle" style="margin:18px 0 0">
+            <input type="checkbox" id="learn-toggle" class="switch-input">
+            <span class="switch"></span>
+            <span><span class="switch-title">Learn from hooks I type</span><span class="hint">Hooks you type in Improve, Analyze and Compare get added automatically</span></span>
+          </label>
+        </div>
+        <div id="style-profile"></div>
+        <div id="style-samples"></div>
+      </section>
+
+      <!-- LIBRARY -->
+      <section class="page" id="page-library">
+        <div id="saved-list"></div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast"><i data-icon="check"></i><span id="toast-text"></span></div>
+
+  <script>
+    // ---------- Icons (simple line drawings) ----------
+    const icons = {
+      hook: '<circle cx="15" cy="4" r="2"/><path d="M15 6v8a5 5 0 0 1-10 0v-4l3 3"/>',
+      grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+      sparkle: '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/>',
+      pen: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+      pulse: '<path d="M3 12h4l3-8 4 16 3-8h4"/>',
+      scale: '<path d="M12 3v18M7 21h10M5 7h14"/><path d="M5 7l-3 7a3 3 0 0 0 6 0z"/><path d="M19 7l-3 7a3 3 0 0 0 6 0z"/>',
+      bookmark: '<path d="M6 3h12v18l-6-4-6 4z"/>',
+      copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>',
+      check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+      alert: '<path d="M12 3.5l9.5 17h-19z"/><path d="M12 10v4.5M12 17.5v.01"/>',
+      bulb: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
+      trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+      refresh: '<path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 3v5h5"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 21v-5h-5"/>',
+      arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+      video: '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/>',
+      info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/>',
+      film: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/>',
+      chevron: '<path d="M6 9l6 6 6-6"/>',
+      box: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>',
+      user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+      x: '<path d="M6 6l12 12M18 6L6 18"/>',
+      trophy: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>'
+    };
+    function icon(name) { return `<svg class="icon" viewBox="0 0 24 24">${icons[name] || ""}</svg>`; }
+    function paintIcons(root = document) {
+      root.querySelectorAll("[data-icon]").forEach((el) => {
+        if (el.tagName === "I") el.outerHTML = icon(el.dataset.icon);
+        else el.innerHTML = icon(el.dataset.icon);
+      });
+    }
+
+    const THIS_SITE = "Hooked";
+    // ---------- Website switcher ----------
+    // Every website is listed here. Add a new one and it shows up in the menu.
+    const websites = [
+      { name: "Hooked", folder: "Hooked", desc: "Hooks for creators", icon: "hook", colours: ["#8b7cff", "#c04dff"] },
+      { name: "ShowPlanner", folder: "ShowPlanner", desc: "Plan your animated show", icon: "film", colours: ["#ff5a1f", "#ff5a1f"] }
+    ];
+
+    // Fade out, then open another website (query can pass along info, like a hook topic)
+    function goToSite(name, query = "") {
+      const w = websites.find((x) => x.name === name);
+      document.body.classList.add("leaving");
+      setTimeout(() => { location.href = `../${w.folder}/index.html${query}`; }, 220);
+    }
+
+    function setupSwitcher() {
+      const btn = document.getElementById("switcher-btn");
+      const menu = document.getElementById("switcher-menu");
+      menu.innerHTML = `<div class="menu-label">Your websites</div>` + websites.map((w) => {
+        const here = w.name === THIS_SITE;
+        return `<a class="menu-item ${here ? "current" : ""}" href="../${w.folder}/index.html" data-site="${w.name}" role="menuitem">
+          <span class="brand-mark" style="background:linear-gradient(135deg, ${w.colours[0]}, ${w.colours[1]})">${icon(w.icon)}</span>
+          <span class="mi-text"><span class="mi-name">${w.name}</span><span class="mi-desc">${w.desc}</span></span>
+          ${here ? `<span class="mi-check">${icon("check")}</span>` : ""}
+        </a>`;
+      }).join("");
+
+      const setOpen = (open) => {
+        menu.classList.toggle("open", open);
+        btn.setAttribute("aria-expanded", open ? "true" : "false");
+      };
+      btn.onclick = (e) => { e.stopPropagation(); setOpen(!menu.classList.contains("open")); };
+      document.addEventListener("click", (e) => { if (!menu.contains(e.target)) setOpen(false); });
+      document.addEventListener("keydown", (e) => { if (e.key === "Escape") setOpen(false); });
+
+      // Fade out, then open the other website
+      menu.querySelectorAll(".menu-item").forEach((link) => {
+        link.onclick = (e) => {
+          e.preventDefault();
+          if (link.classList.contains("current")) { setOpen(false); return; }
+          goToSite(link.dataset.site);
+        };
+      });
+    }
+
+    // ---------- Hook recipes ----------
+    // {topic} = what the user typed, {Topic} = same with a capital letter,
+    // {n} = the topic without "the/a/an" at the start (so "3 {n} tips" reads well).
+    const recipes = {
+      curiosity: {
+        name: "Curiosity",
+        visual: "Show something odd or unfinished in the first second, so people need to know more.",
+        lines: [
+          "Nobody talks about this part of {topic}.",
+          "This is the one thing about {topic} that nobody tells you.",
+          "I found out something about {topic} that I can't stop thinking about.",
+          "Everything changed when I tried this with {topic}.",
+          "Watch what happens at the end. {Topic}, but not how you've seen it before.",
+          "There's a secret to {topic}, and almost nobody knows it."
+        ]
+      },
+      bold: {
+        name: "Bold claim",
+        visual: "Look straight at the camera and say it with full confidence. No smiling yet.",
+        lines: [
+          "Everything you know about {topic} is wrong.",
+          "{Topic} is overrated. Here's what actually works.",
+          "This is the biggest mistake people make with {topic}.",
+          "Stop scrolling. This will change how you see {topic} forever.",
+          "I'm about to ruin {topic} for you. Sorry.",
+          "This {n} trick should be illegal."
+        ]
+      },
+      story: {
+        name: "Story",
+        visual: "Start in the middle of the action, then jump back to explain how it began.",
+        lines: [
+          "Three months ago, I knew nothing about {topic}. Now look at this.",
+          "This started as a joke. Then {topic} took over my life.",
+          "I almost gave up on {topic}. I'm so glad I didn't.",
+          "The first time I tried {topic}, everything went wrong.",
+          "I wasn't supposed to film this, but here's what happened with {topic}."
+        ]
+      },
+      question: {
+        name: "Question",
+        visual: "Put the question in big text on screen, so people read it even with the sound off.",
+        lines: [
+          "Why does nobody get {topic} right?",
+          "What if everything you knew about {topic} was backwards?",
+          "Would you try {topic} like this?",
+          "Ever wondered why {topic} is so hard? Here's the answer.",
+          "Be honest. Are you doing {topic} wrong?"
+        ]
+      },
+      list: {
+        name: "List",
+        visual: "Show the number big on screen (like \"1/3\") so people know how much is coming.",
+        lines: [
+          "3 {n} secrets that feel illegal to know.",
+          "5 mistakes everyone makes with {topic}. Number 4 is the worst.",
+          "3 things I wish I knew before I tried {topic}.",
+          "The top 3 {n} tips nobody tells you. Let's go.",
+          "I ranked every {n} tip I know. The last one is the best."
+        ]
+      },
+      challenge: {
+        name: "Challenge",
+        visual: "Show a timer or a counter on screen right away. It makes people want to see the ending.",
+        lines: [
+          "I gave myself 24 hours to master {topic}.",
+          "Can I get good at {topic} in one week? Let's find out.",
+          "I tried {topic} every day for 30 days. Here's what happened.",
+          "Day 1 of {topic} until I'm the best at it.",
+          "If I mess up {topic} even once, I have to start again."
+        ]
+      },
+      relatable: {
+        name: "Relatable",
+        visual: "Use a funny face or reaction in the first second. People share what feels like them.",
+        lines: [
+          "POV: you just tried {topic} for the first time.",
+          "Tell me you're obsessed with {topic} without telling me.",
+          "If {topic} has ever made you want to scream, this is for you.",
+          "Me pretending I know what I'm doing with {topic}.",
+          "Nobody: ... Me at 3am thinking about {topic}:"
+        ]
+      }
+    };
+
+    const platformTips = {
+      tiktok:  "TikTok: say the hook in the first 1 to 2 seconds, and add it as big text on screen too.",
+      shorts:  "YouTube Shorts: no slow intro. Your very first frame should already be the hook.",
+      reels:   "Reels: put the hook on screen as text. Lots of people watch with the sound off.",
+      youtube: "YouTube: show the best moment in the first 5 seconds, then explain. Match your title and thumbnail."
+    };
+
+    // ---------- Little helpers ----------
+    const $ = (id) => document.getElementById(id);
+    const capitalise = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+    const cleanTopic = (t) => t.trim().replace(/[.!?]+$/, "");
+
+    function fill(line, topic) {
+      const noArticle = topic.replace(/^(the|a|an)\s+/i, "");
+      return line.replaceAll("{Topic}", capitalise(topic)).replaceAll("{topic}", topic).replaceAll("{n}", noArticle);
+    }
+
+    function shuffle(list) {
+      const copy = [...list];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement("div");
+      div.textContent = text;
+      return div.innerHTML.replace(/"/g, "&quot;");
+    }
+
+    // Make an element from some HTML
+    function make(html, i) {
+      const box = document.createElement("div");
+      box.innerHTML = html.trim();
+      const el = box.firstElementChild;
+      if (i !== undefined) { el.classList.add("rise"); el.style.setProperty("--i", i); }
+      return el;
+    }
+
+    let toastTimer;
+    function showToast(message) {
+      $("toast-text").textContent = message;
+      $("toast").classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => $("toast").classList.remove("show"), 1600);
+    }
+
+    function copyText(text) {
+      const done = () => showToast("Copied to clipboard");
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(done, () => oldCopy(text, done));
+      } else {
+        oldCopy(text, done);
+      }
+    }
+    function oldCopy(text, done) {
+      const box = document.createElement("textarea");
+      box.value = text;
+      document.body.appendChild(box);
+      box.select();
+      document.execCommand("copy");
+      box.remove();
+      done();
+    }
+
+    // Count a number up from 0, so it looks alive
+    function countUp(el, to, ms = 800) {
+      const start = performance.now();
+      const step = (now) => {
+        const t = Math.min(1, (now - start) / ms);
+        el.textContent = Math.round(to * (1 - Math.pow(1 - t, 3)));
+        if (t < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    }
+
+    // Start the animations inside a part of the page (rings, bars, numbers)
+    function animateIn(root) {
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        root.querySelectorAll(".ring-fg[data-target]").forEach((c) => { c.style.strokeDashoffset = c.dataset.target; });
+        root.querySelectorAll(".meter-fill[data-w]").forEach((b) => { b.style.width = b.dataset.w + "%"; });
+        root.querySelectorAll("[data-count]").forEach((n) => countUp(n, Number(n.dataset.count)));
+      }));
+    }
+
+    // ---------- Saving data in the browser ----------
+    // If the browser won't let us save (some previews block it), keep things in memory instead
+    const memory = {};
+    function load(key, fallback) {
+      if (key in memory) return memory[key];
+      try { const v = JSON.parse(localStorage.getItem(key)); return v ?? fallback; }
+      catch { return fallback; }
+    }
+    function store(key, value) {
+      memory[key] = value;
+      try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* memory only */ }
+    }
+    const getSaved = () => load("hooked-saved", []);
+    const getHistory = () => load("hooked-history", []);
+
+    // ---------- My Style: learn how the user writes from their own hooks ----------
+    const getSamples = () => load("hooked-style-samples", []);
+    const learnOn = () => load("hooked-learn", true);
+    const styleOn = () => load("hooked-use-style", true);
+
+    // Add hooks the user wrote. Returns how many were new.
+    function learnHooks(lines) {
+      const samples = getSamples();
+      let added = 0;
+      lines.map((l) => l.trim()).filter((l) => l.split(/\s+/).length >= 2).forEach((l) => {
+        if (!samples.includes(l)) { samples.unshift(l); added++; }
+      });
+      store("hooked-style-samples", samples.slice(0, 200));
+      return added;
+    }
+
+    // Learn from a hook typed in Improve, Analyze or Compare (if that's switched on)
+    function learnTyped(text) {
+      if (learnOn() && learnHooks([text])) updateStyleHint();
+    }
+
+    const stopWords = new Set(("the a an and or but if then so to of in on at for with from by about into over this that these those it its " +
+      "is are was were be been am do does did have has had will would can could should i me my mine you your yours we our they them " +
+      "their he she his her what when where why how who which here there just not no yes all any some more most very too than " +
+      "up down out get got go going gonna make made one two three im i'm it's you're don't can't let's like").split(" "));
+    const slangWords = ["bro", "bruh", "ngl", "fr", "lowkey", "highkey", "honestly", "literally", "deadass", "fam", "dude", "nah", "wait", "okay", "yo", "no cap", "fr fr", "lol", "omg", "istg"];
+    const endSlang = new Set(["bro", "bruh", "fr", "fam", "no cap", "fr fr", "lol"]);
+
+    const pct = (r) => Math.round(r * 100) + "%";
+
+    function buildProfile(samples) {
+      if (samples.length < 3) return null;
+      const n = samples.length;
+      const rate = (fn) => samples.filter(fn).length / n;
+      const counter = () => new Map();
+      const bump = (map, key, raw) => { const v = map.get(key) || { count: 0, raw }; v.count++; map.set(key, v); };
+      const top = (map, min) => [...map.entries()].filter(([, v]) => v.count >= min).sort((a, b) => b[1].count - a[1].count);
+
+      const avgWords = Math.round(samples.reduce((s, h) => s + h.split(/\s+/).length, 0) / n);
+
+      // Kinds of hooks they write most
+      const types = counter();
+      samples.forEach((s) => bump(types, hookType(findIntro(s).core)));
+      let typeList = top(types, 1).map(([name, v]) => ({ name, count: v.count }));
+      // "Statement" isn't a real hook style, so only keep it if there's nothing else
+      if (typeList.some((t) => t.name !== "Statement")) typeList = typeList.filter((t) => t.name !== "Statement");
+
+      // How they start (first word), skipping slow intros like "hey guys"
+      const openers = counter();
+      samples.forEach((s) => {
+        const raw = s.trim().split(/\s+/)[0];
+        const key = raw.toLowerCase().replace(/[^a-z']/g, "");
+        if (!key || stopWords.has(key) || findIntro(raw + " x").removed) return;
+        bump(openers, key, raw);
+      });
+
+      // How they end (last two words)
+      const endings = counter();
+      samples.forEach((s) => {
+        const w = s.trim().replace(/[\p{Extended_Pictographic}️]/gu, "").trim().split(/\s+/);
+        if (w.length < 4) return;
+        const raw = w.slice(-2).join(" ").replace(/[.!?,]+$/, "");
+        bump(endings, raw.toLowerCase(), raw);
+      });
+
+      // Words they use in lots of different hooks
+      const wordsMap = counter();
+      const slangMap = counter();
+      samples.forEach((s) => {
+        const lower = s.toLowerCase();
+        new Set(lower.match(/[a-z']+/g) || []).forEach((w) => {
+          if (w.length >= 3 && !stopWords.has(w)) bump(wordsMap, w, w);
+        });
+        slangWords.forEach((sl) => { if (new RegExp(`\\b${sl}\\b`).test(lower)) bump(slangMap, sl, sl); });
+      });
+
+      // Emojis
+      const emojiCount = counter();
+      samples.forEach((s) => (s.match(/\p{Extended_Pictographic}/gu) || []).forEach((e) => bump(emojiCount, e, e)));
+      const topEmoji = top(emojiCount, 1)[0];
+
+      const minRepeat = n >= 6 ? 2 : 2;
+      const share = (v) => v.count / n >= 0.25;
+      return {
+        count: n,
+        avgWords,
+        types: typeList,
+        openers: top(openers, minRepeat).filter(([, v]) => share(v)).slice(0, 3).map(([, v]) => v.raw),
+        endings: top(endings, minRepeat).filter(([, v]) => share(v)).slice(0, 2).map(([, v]) => v.raw),
+        words: top(wordsMap, 2).slice(0, 8).map(([w]) => w),
+        slang: top(slangMap, 2).slice(0, 3).map(([w]) => w),
+        youRate: rate((s) => youWords.test(s)),
+        meRate: rate((s) => /\b(i|my|me|i'm|i've)\b/i.test(s)),
+        exclaimRate: rate((s) => /!/.test(s)),
+        questionRate: rate((s) => /\?/.test(s)),
+        ellipsisRate: rate((s) => /\.\.\.|…/.test(s)),
+        lowerRate: rate((s) => /^[a-z]/.test(s.trim())),
+        endDotRate: rate((s) => /[.!?]$/.test(s.replace(/[\p{Extended_Pictographic}\uFE0F\s]+$/gu, ""))),
+        capsRate: rate((s) => /\b(?!POV\b)[A-Z]{3,}\b/.test(s)),
+        emojiRate: rate((s) => /\p{Extended_Pictographic}/u.test(s)),
+        topEmoji: topEmoji ? topEmoji[0] : null
+      };
+    }
+
+    const lowerFirst = (s) => (/^I\b/.test(s) ? s : s.charAt(0).toLowerCase() + s.slice(1));
+
+    // Rewrite a hook so it sounds like the user. "i" changes the mix, so 5 hooks don't all look the same.
+    function styleize(line, p, i = 0) {
+      if (!p) return line;
+      let s = line;
+
+      // Short writers get short hooks: keep just the first sentence
+      if (p.avgWords <= 8) {
+        const bits = s.split(/(?<=[.!?])\s+/);
+        if (bits.length > 1 && bits[0].split(/\s+/).length >= 4) s = bits[0];
+      }
+
+      // Start or end the way they usually do
+      const startSlang = p.slang.filter((w) => !endSlang.has(w));
+      const tailSlang = p.slang.filter((w) => endSlang.has(w));
+      if (p.openers.length && i % 2 === 0) {
+        const op = p.openers[(i / 2) % p.openers.length];
+        if (!s.toLowerCase().startsWith(op.toLowerCase().replace(/[^a-z' ]/g, ""))) {
+          s = op + (/[,:!?.…]$/.test(op) ? " " : ", ") + lowerFirst(s);
+        }
+      } else if (startSlang.length && i % 2 === 1) {
+        s = startSlang[i % startSlang.length] + ", " + lowerFirst(s);
+      }
+      if (p.endings.length && i % 3 === 2) {
+        s = s.replace(/[.!?]+$/, "") + ", " + p.endings[0] + ".";
+      } else if (tailSlang.length && i % 3 === 1 && !new RegExp(`\\b${tailSlang[0]}\\b`, "i").test(s)) {
+        s = s.replace(/[.!?]+$/, "") + " " + tailSlang[0] + ".";
+      }
+
+      // Their punctuation habits
+      if (p.exclaimRate >= 0.4) s = s.replace(/\.$/, "!");
+      if (p.ellipsisRate >= 0.3 && i % 2 === 0) s = s.replace(/\. (?=\S)/, "... ");
+
+      // If they don't end hooks with a full stop, don't add one
+      if (p.endDotRate < 0.3) s = s.replace(/\.$/, "");
+
+      // Their favourite emoji, about as often as they use it
+      if (p.topEmoji && i / 5 < p.emojiRate) s = s + " " + p.topEmoji;
+
+      // all lowercase, if that's how they write
+      if (p.lowerRate >= 0.6) s = s.toLowerCase();
+      return s;
+    }
+
+    const typeToKey = { "Curiosity": "curiosity", "Bold claim": "bold", "Story": "story", "Question": "question", "List": "list", "Challenge": "challenge", "Relatable": "relatable" };
+
+    // Pick 5 recipe lines. With a style profile, lean towards the kinds of hooks they like.
+    function pickRecipes(style, p) {
+      const linesFor = (key, count) => {
+        let lines = shuffle(recipes[key].lines);
+        if (p && p.avgWords <= 8) lines = shuffle(lines.sort((a, b) => a.length - b.length).slice(0, Math.max(count, 3)));
+        return lines.slice(0, count).map((line) => ({ key, line }));
+      };
+      if (style !== "mix") return linesFor(style, 5);
+      if (!p) return shuffle(Object.keys(recipes)).slice(0, 5).map((key) => linesFor(key, 1)[0]);
+
+      const fav = p.types.map((t) => typeToKey[t.name]).filter(Boolean).slice(0, 2);
+      const others = shuffle(Object.keys(recipes).filter((k) => !fav.includes(k)));
+      const plan = [];
+      if (fav[0]) plan.push([fav[0], fav[1] ? 2 : 3]);
+      if (fav[1]) plan.push([fav[1], 1]);
+      const used = plan.reduce((s, [, c]) => s + c, 0);
+      others.slice(0, 5 - used).forEach((k) => plan.push([k, 1]));
+      return shuffle(plan.flatMap(([key, count]) => linesFor(key, count)));
+    }
+
+    function updateStyleHint() {
+      const p = buildProfile(getSamples());
+      const box = $("use-style");
+      if (!box) return;
+      box.disabled = !p;
+      box.checked = !!p && styleOn();
+      $("style-hint").textContent = p
+        ? `Based on ${p.count} of your hooks`
+        : `Add ${3 - getSamples().length} more of your hooks in My Style first`;
+    }
+
+    function renderStylePage() {
+      const samples = getSamples();
+      const p = buildProfile(samples);
+      $("learn-toggle").checked = learnOn();
+      const prof = $("style-profile");
+      prof.innerHTML = "";
+
+      if (!p) {
+        const have = samples.length;
+        prof.appendChild(make(`
+          <div class="card">
+            <div class="card-title">Your style <span class="sub">${have} of 3 hooks</span></div>
+            <div class="meter" style="margin-bottom:12px"><div class="meter-fill" data-w="${(have / 3) * 100}" style="background:var(--accent)"></div></div>
+            <p style="margin:0;color:var(--muted)">Add at least 3 hooks you wrote yourself. Hooked will learn how you write and use it for new hooks.</p>
+          </div>`, 0));
+      } else {
+        const length = p.avgWords <= 8 ? "Short and punchy" : p.avgWords <= 14 ? "Medium length" : "Long and detailed";
+        const voice = p.youRate >= p.meRate ? "Talks to the viewer" : "Personal stories";
+        const punct = [p.exclaimRate >= 0.4 && "Lots of !", p.questionRate >= 0.4 && "Asks questions", p.ellipsisRate >= 0.3 && "Uses ..."].filter(Boolean);
+        const writing = p.lowerRate >= 0.6 ? "all lowercase" : p.capsRate >= 0.3 ? "CAPS for emphasis" : "Normal capitals";
+        const facts = [
+          ["Length", length, `About ${p.avgWords} words per hook`],
+          ["Favourite styles", p.types.slice(0, 2).map((t) => t.name).join(" and "), "The kinds of hooks you write most"],
+          ["Voice", voice, `${pct(p.youRate)} say "you", ${pct(p.meRate)} say "I" or "my"`],
+          ["Punctuation", punct.length ? punct.join(", ") : "Calm and simple", `${pct(p.exclaimRate)} use !, ${pct(p.questionRate)} are questions`],
+          ["Writing", writing, `${pct(p.lowerRate)} start with a small letter`],
+          ["Emoji", p.topEmoji && p.emojiRate > 0 ? `${p.topEmoji} in ${pct(p.emojiRate)}` : "No emojis", "Added to new hooks if you use them a lot"]
+        ];
+        const chips = (list) => list.length ? list.map((w) => `<span class="chip plain">${escapeHtml(w)}</span>`).join(" ") : `<span class="kpi-sub">Not enough yet</span>`;
+        prof.appendChild(make(`
+          <div class="card">
+            <div class="card-title">Your style <span class="sub">Learned from ${p.count} hooks</span></div>
+            <div class="facts">${facts.map(([l, v, d]) => `<div class="fact"><div class="kpi-label">${l}</div><div class="fact-value">${escapeHtml(v)}</div><div class="kpi-sub">${escapeHtml(d)}</div></div>`).join("")}</div>
+            <div class="chip-rows">
+              <div><div class="kpi-label">Words you use a lot</div><div class="chip-row">${chips(p.words)}</div></div>
+              <div><div class="kpi-label">How you start</div><div class="chip-row">${chips(p.openers)}</div></div>
+              <div><div class="kpi-label">How you end</div><div class="chip-row">${chips(p.endings)}</div></div>
+              <div><div class="kpi-label">Your slang</div><div class="chip-row">${chips(p.slang)}</div></div>
+            </div>
+            <p class="kpi-sub" style="margin:16px 0 0">Slow intros like "hey guys" are never copied, even if you use them. They make viewers swipe away.</p>
+          </div>`, 0));
+        const go = make(`<button class="btn primary block" style="margin-bottom:16px">${icon("sparkle")}Generate hooks in my style</button>`, 1);
+        go.onclick = () => openPage("generate");
+        prof.appendChild(go);
+      }
+
+      const list = $("style-samples");
+      list.innerHTML = "";
+      if (samples.length) {
+        const card = make(`
+          <div class="card">
+            <div class="card-title">Your hooks <span class="sub">${samples.length} saved</span></div>
+            <div class="sample-list"></div>
+            <button class="btn sm ghost" id="style-clear" style="margin-top:12px">${icon("trash")}Remove all</button>
+          </div>`, 2);
+        const holder = card.querySelector(".sample-list");
+        samples.slice(0, 40).forEach((s) => {
+          const row = make(`<div class="sample"><span>${escapeHtml(s)}</span><button class="icon-btn" title="Remove">${icon("x")}</button></div>`);
+          row.querySelector("button").onclick = () => {
+            store("hooked-style-samples", getSamples().filter((x) => x !== s));
+            updateStyleHint();
+            renderStylePage();
+          };
+          holder.appendChild(row);
+        });
+        if (samples.length > 40) holder.appendChild(make(`<div class="kpi-sub" style="padding:8px 0">And ${samples.length - 40} more</div>`));
+        card.querySelector("#style-clear").onclick = () => {
+          store("hooked-style-samples", []);
+          updateStyleHint();
+          renderStylePage();
+        };
+        list.appendChild(card);
+      }
+      animateIn($("page-style"));
+    }
+
+    // Remember every hook that gets a score, for the dashboard
+    function recordScore(a) {
+      const history = getHistory().filter((h) => h.text !== a.original);
+      history.unshift({ text: a.original, score: a.score, type: a.type, at: Date.now() });
+      store("hooked-history", history.slice(0, 50));
+    }
+
+    function timeAgo(at) {
+      const s = Math.floor((Date.now() - at) / 1000);
+      if (s < 60) return "Just now";
+      if (s < 3600) return Math.floor(s / 60) + " min ago";
+      if (s < 86400) return Math.floor(s / 3600) + " h ago";
+      return Math.floor(s / 86400) + " d ago";
+    }
+
+    // ---------- Shared pieces ----------
+    function ring(score, colour, size = 96, font = "1.6rem") {
+      const r = (size - 10) / 2;
+      const c = 2 * Math.PI * r;
+      return `<div class="ring" style="width:${size}px;height:${size}px">
+        <svg viewBox="0 0 ${size} ${size}">
+          <circle class="ring-bg" cx="${size / 2}" cy="${size / 2}" r="${r}" stroke-width="7"/>
+          <circle class="ring-fg" cx="${size / 2}" cy="${size / 2}" r="${r}" stroke-width="7" stroke="${colour}" stroke-linecap="round"
+            stroke-dasharray="${c}" stroke-dashoffset="${c}" data-target="${c * (1 - score / 100)}" transform="rotate(-90 ${size / 2} ${size / 2})"/>
+        </svg>
+        <div class="ring-num" style="font-size:${font}" data-count="${score}">0</div>
+      </div>`;
+    }
+
+    function pill(a) {
+      return `<span class="pill"><span class="dot" style="background:${a.colour}"></span>${a.label}</span>`;
+    }
+
+    function bar(mark) {
+      const colour = mark >= 8 ? "var(--good)" : mark >= 5 ? "var(--warn)" : "var(--bad)";
+      return `<div class="meter"><div class="meter-fill" data-w="${mark * 10}" style="background:${colour}"></div></div>`;
+    }
+
+    function checkList(checks) {
+      const iconFor = { good: "check", warn: "alert", tip: "bulb" };
+      return `<ul class="checks">${checks.map((c) => `<li class="lvl-${c.level}">${icon(iconFor[c.level])}<span>${escapeHtml(c.text)}</span></li>`).join("")}</ul>`;
+    }
+
+    function emptyState(iconName, text) {
+      return `<div class="empty">${icon(iconName)}<div>${text}</div></div>`;
+    }
+
+    // A hook card with Copy, Save and Analyze buttons
+    function hookCard(tag, line, tip, i, mine = false) {
+      const isSaved = getSaved().includes(line);
+      const card = make(`
+        <div class="card hook">
+          <span class="chip">${escapeHtml(tag)}</span>${mine ? ` <span class="chip mine">Your style</span>` : ""}
+          <p class="line">${escapeHtml(line)}</p>
+          ${tip ? `<p class="tip">${icon("video")}<span>${escapeHtml(tip)}</span></p>` : ""}
+          <div class="actions">
+            <button class="btn sm" data-do="copy">${icon("copy")}Copy</button>
+            <button class="btn sm ${isSaved ? "saved" : ""}" data-do="save">${icon("bookmark")}${isSaved ? "Saved" : "Save"}</button>
+            <button class="btn sm ghost" data-do="analyze">${icon("pulse")}Analyze</button>
+          </div>
+        </div>`, i);
+      card.querySelector('[data-do="copy"]').onclick = () => copyText(line);
+      card.querySelector('[data-do="save"]').onclick = (e) => {
+        saveHook(line);
+        e.currentTarget.classList.add("saved");
+        e.currentTarget.innerHTML = icon("bookmark") + "Saved";
+      };
+      card.querySelector('[data-do="analyze"]').onclick = () => analyzeThis(line);
+      return card;
+    }
+
+    // ---------- Generate ----------
+    function makeHooks() {
+      const topic = cleanTopic($("topic").value);
+      const style = $("style").value;
+      const platform = $("platform").value;
+      const out = $("make-results");
+      out.innerHTML = "";
+
+      if (!topic) {
+        out.appendChild(make(`<div class="card">${emptyState("info", "Type what your video is about first.")}</div>`, 0));
+        $("topic").focus();
+        return;
+      }
+
+      // Show loading cards for a moment, then the hooks
+      for (let i = 0; i < 3; i++) out.appendChild(make(`<div class="card skeleton"></div>`, i));
+
+      // Use their style if it's switched on and there are enough of their hooks
+      const profile = $("use-style").checked ? buildProfile(getSamples()) : null;
+      const picks = pickRecipes(style, profile);
+
+      setTimeout(() => {
+        out.innerHTML = "";
+        out.appendChild(make(`<div class="info-strip">${icon("info")}<span>${escapeHtml(platformTips[platform])}</span></div>`, 0));
+        picks.forEach(({ key, line }, i) => {
+          const text = styleize(fill(line, topic), profile, i);
+          out.appendChild(hookCard(recipes[key].name, text, recipes[key].visual, i + 1, !!profile));
+        });
+        const more = make(`<button class="btn block">${icon("refresh")}Generate different hooks</button>`, picks.length + 1);
+        more.onclick = makeHooks;
+        out.appendChild(more);
+        store("hooked-generated", load("hooked-generated", 0) + picks.length);
+      }, 450);
+    }
+
+    // ---------- The hook checker (Improve, Analyze and Compare all use this) ----------
+    const introWords = [
+      /^(hey|hi|hello|yo|what'?s up|sup)\b(\s+(guys|everyone|everybody|y'?all|friends|team|fam))?[\s,!.]*/i,
+      /^(so|okay|ok|um+|uh+|alright|well|right)[\s,!.]+/i,
+      /^welcome back( to (my|the) channel)?[\s,!.]*/i,
+      /^(and )?(in )?(this|today'?s) video[\s,]*/i,
+      /^today\b[\s,]*/i,
+      /^(i'?m|i am|we'?re|we are) (going to|gonna)\s+/i,
+      /^(i want to|i wanna|let me|let's)\s+/i,
+      /^(show|tell|teach) you\s+/i,
+      /^talk about\s+/i
+    ];
+    const hedgeOne = /\b(kind of|sort of|basically|just|maybe|i think|i guess|a little bit|a little|literally|really|pretty much)\b/i;
+    const hedgeWords = new RegExp(hedgeOne.source + "\\s*", "gi");
+    const hookWords = /\b(secret|nobody|no one|never|mistake|mistakes|wrong|why|stop|truth|actually|crazy|insane|worst|best|only|hidden|wish|changed|ruin|illegal|banned|until|before)\b/i;
+    const hookWordsAll = new RegExp(hookWords.source, "gi");
+    const youWords = /\b(you|your|you're|you'll|you've|yours|yourself)\b/i;
+    const numberWords = /\d+|\b(one|two|three|four|five|six|seven|eight|nine|ten|hundred|thousand|million)\b/i;
+
+    function findIntro(text) {
+      let core = text.trim();
+      let removed = "";
+      let changed = true;
+      while (changed) {
+        changed = false;
+        for (const pattern of introWords) {
+          const match = core.match(pattern);
+          if (match && match[0].length > 0) {
+            removed += match[0];
+            core = core.slice(match[0].length);
+            changed = true;
+          }
+        }
+      }
+      return { core: core.trim(), removed: removed.trim() };
+    }
+
+    // The 6 things a good hook needs. Weights add up to 100 points.
+    const parts = [
+      { key: "start",    name: "Fast start",   weight: 25 },
+      { key: "short",    name: "Short",        weight: 20 },
+      { key: "curious",  name: "Curiosity",    weight: 20 },
+      { key: "you",      name: "Talks to you", weight: 15 },
+      { key: "specific", name: "Specific",     weight: 10 },
+      { key: "sure",     name: "Confident",    weight: 10 }
+    ];
+
+    function rating(score) {
+      if (score < 40) return { label: "Needs work", colour: "var(--bad)" };
+      if (score < 70) return { label: "Good start", colour: "var(--warn)" };
+      if (score < 85) return { label: "Strong", colour: "var(--info)" };
+      return { label: "Excellent", colour: "var(--good)" };
+    }
+
+    function hookType(text) {
+      const t = text.toLowerCase();
+      if (/^pov\b|tell me you|\bme when\b|^nobody:/.test(t)) return "Relatable";
+      if (/^(\d+|three|five|ten)\s|\btop \d/.test(t)) return "List";
+      if (/\b(\d+|one|a) (days?|hours?|weeks?|months?)\b|\bchallenge\b|\buntil i\b|\bcan i\b/.test(t)) return "Challenge";
+      if (/\?/.test(t)) return "Question";
+      if (/\b(ago|first time|i was|when i|the day|started)\b/.test(t)) return "Story";
+      if (/\b(wrong|overrated|stop|worst|never|illegal|ruin)\b/.test(t)) return "Bold claim";
+      if (/\b(secret|nobody|no one|truth|hidden|found out)\b/.test(t)) return "Curiosity";
+      return "Statement";
+    }
+
+    function analyseHook(text) {
+      const original = text.trim();
+      const words = original.split(/\s+/).filter(Boolean);
+      // People say about 3 words a second
+      const seconds = Math.max(0.5, Math.round((words.length / 3) * 2) / 2);
+      const { core, removed } = findIntro(original);
+      const hedges = [...new Set((original.match(hedgeWords) || []).map((h) => h.trim().toLowerCase()))];
+      const power = [...new Set((core.match(hookWordsAll) || []).map((w) => w.toLowerCase()))];
+      const marks = {};
+      const checks = [];
+      const add = (level, text) => checks.push({ level, text });
+
+      // Fast start
+      if (removed) {
+        marks.start = 0;
+        add("warn", `It starts with "${removed.replace(/[\s,!.]+$/, "")}". Viewers swipe away here. Start with the good part.`);
+      } else {
+        marks.start = 10;
+        add("good", "It gets straight to the point. No slow intro.");
+      }
+
+      // Short
+      if (words.length <= 10) {
+        marks.short = 10;
+        add("good", `Short and quick: about ${seconds} seconds to say.`);
+      } else if (words.length <= 20) {
+        marks.short = words.length <= 15 ? 7 : 5;
+        add("warn", `About ${seconds} seconds to say. Pretty good, but under 3 seconds is best.`);
+      } else {
+        marks.short = words.length <= 30 ? 2 : 0;
+        add("warn", `Too long: about ${seconds} seconds. Most people decide in the first 2 or 3 seconds.`);
+      }
+
+      // Curiosity
+      marks.curious = power.length >= 2 ? 10 : power.length === 1 ? 7 : 2;
+      if (/\?/.test(core)) marks.curious = Math.min(10, marks.curious + 3);
+      if (power.length) add("good", `Curiosity words: "${power.join("\", \"")}". They make people want more.`);
+      else add("tip", "Add a curiosity word, like \"secret\", \"mistake\", \"nobody\" or \"stop\".");
+
+      // Talks to you
+      if (youWords.test(core)) {
+        marks.you = 10;
+        add("good", "It talks to the viewer (\"you\").");
+      } else if (/\b(i|my|me|i'm|i've)\b/i.test(core)) {
+        marks.you = 5;
+        add("tip", "It's about you (\"I\", \"my\"). Fine for stories, but \"you\" pulls the viewer in more.");
+      } else {
+        marks.you = 2;
+        add("tip", "Talk to the viewer. Use \"you\" so it feels like it's about them.");
+      }
+
+      // Specific
+      if (numberWords.test(core)) {
+        marks.specific = 10;
+        add("good", "It has a number. Numbers feel specific and real.");
+      } else {
+        marks.specific = 4;
+        add("tip", "Add a number, like \"3 tips\" or \"30 days\". It makes people curious.");
+      }
+
+      // Confident
+      marks.sure = hedges.length === 0 ? 10 : hedges.length === 1 ? 5 : 1;
+      if (hedges.length) add("warn", `Weak words: "${hedges.join("\", \"")}". They make you sound unsure. Cut them.`);
+
+      const score = Math.round(parts.reduce((sum, p) => sum + (marks[p.key] / 10) * p.weight, 0));
+      return { original, words, seconds, core, removed, hedges, power, marks, checks, score, type: hookType(core), ...rating(score) };
+    }
+
+    // Colours the words: slow intro, weak words, curiosity words, "you", numbers
+    function highlightHook(a) {
+      const intro = a.original.slice(0, a.original.length - a.core.length);
+      const all = new RegExp([hedgeOne.source, hookWords.source, youWords.source, numberWords.source].join("|"), "gi");
+      const marked = escapeHtml(a.core).replace(all, (m) => {
+        const cls = hedgeOne.test(m) ? "hl-weak" : hookWords.test(m) ? "hl-power" : youWords.test(m) ? "hl-you" : "hl-num";
+        return `<span class="${cls}">${m}</span>`;
+      });
+      return (intro ? `<span class="hl-intro">${escapeHtml(intro)}</span>` : "") + marked;
+    }
+
+    function scoreCard(a, i) {
+      return make(`
+        <div class="card">
+          <div class="score-head">
+            ${ring(a.score, a.colour)}
+            <div>
+              <div class="kpi-label">Hook score</div>
+              <div style="margin:6px 0">${pill(a)}</div>
+              <div class="kpi-sub">${a.type} · ${a.seconds}s to say</div>
+            </div>
+          </div>
+          ${checkList(a.checks)}
+        </div>`, i);
+    }
+
+    // ---------- Improve ----------
+    function fixHook(fromUser = true) {
+      const original = $("my-hook").value.trim();
+      const out = $("fix-results");
+      out.innerHTML = "";
+      if (!original) {
+        out.appendChild(make(`<div class="card">${emptyState("info", "Paste your hook first.")}</div>`, 0));
+        $("my-hook").focus();
+        return;
+      }
+
+      const a = analyseHook(original);
+      recordScore(a);
+      if (fromUser) learnTyped(original);
+      out.appendChild(scoreCard(a, 0));
+
+      // Better versions
+      let tight = a.core.replace(hedgeWords, "").replace(/\s{2,}/g, " ").trim();
+      if (!tight) tight = original;
+      // Turn half-sentences into full ones: "how I make pasta" -> "Here's how I make pasta"
+      if ((/^(how|what|why|where|when|the way)\b/i.test(tight) || /\bshow(ing)? you\b/i.test(a.removed)) && !/\?$/.test(tight)) {
+        tight = "Here's " + lowerFirst(tight);
+      } else if (tight.split(/\s+/).length <= 3 && !/\b(i|you|we|is|are|was|do|does|can|will)\b/i.test(tight)) {
+        tight = "Here's the truth about " + tight.charAt(0).toLowerCase() + tight.slice(1);
+      }
+      tight = capitalise(tight);
+      const ending = /[?!]$/.test(tight) ? "" : ".";
+      const plain = tight.replace(/[.!?]+$/, "");
+      const isQuestion = /\?$/.test(tight);
+
+      const versions = [
+        ["Tightened", tight + ending, "Same idea, with the slow start and weak words cut out."],
+        ["Pattern interrupt", "Stop scrolling. " + plain + ".", "Start with a sudden move or a sound to match."],
+        ["Curiosity gap", plain + ". But that's not even the crazy part.", "Make sure you really do show a crazy part later."],
+        isQuestion
+          ? ["Challenge the viewer", "Be honest. " + tight, "Point at the camera when you say it."]
+          : ["Question", "Want to know the truth about this? " + plain + ".", "Pause for half a second after the question."],
+        ["Stay till the end", plain + ". Stay till the end, the last part changes everything.", "Keep your best moment for the end, so people keep watching."]
+      ];
+
+      const profile = buildProfile(getSamples());
+      if (profile) versions.unshift(["Your style", styleize(tight + ending, profile, 0), "Your idea, written the way you usually write.", true]);
+
+      out.appendChild(make(`<div class="section-title">Stronger versions</div>`, 1));
+      versions.forEach(([tag, line, tip, mine], i) => out.appendChild(hookCard(tag, line, tip, i + 2, !!mine)));
+      animateIn(out);
+    }
+
+    // ---------- Analyze ----------
+    function analyzeHook(fromUser = true) {
+      const text = $("analyze-hook").value.trim();
+      const out = $("analyze-results");
+      out.innerHTML = "";
+      if (!text) {
+        out.appendChild(make(`<div class="card">${emptyState("info", "Paste a hook first.")}</div>`, 0));
+        $("analyze-hook").focus();
+        return;
+      }
+      const a = analyseHook(text);
+      recordScore(a);
+      if (fromUser) learnTyped(text);
+
+      out.appendChild(make(`
+        <div class="grid kpis stats3">
+          <div class="card"><div class="score-head" style="margin:0">${ring(a.score, a.colour, 72, "1.25rem")}<div><div class="kpi-label">Score</div><div style="margin-top:6px">${pill(a)}</div></div></div></div>
+          <div class="card"><div class="kpi-label">Hook type</div><div class="stat-big">${a.type}</div></div>
+          <div class="card"><div class="kpi-label">Time to say</div><div class="stat-big">${a.seconds}s</div><div class="kpi-sub">${a.words.length} words</div></div>
+        </div>`, 0));
+
+      out.appendChild(make(`
+        <div class="card">
+          <div class="card-title">Marked up</div>
+          <p class="marked">${highlightHook(a)}</p>
+          <div class="legend">
+            <span class="hl-intro">Slow intro</span>
+            <span class="hl-weak">Weak word</span>
+            <span class="hl-power">Curiosity word</span>
+            <span class="hl-you">Talks to viewer</span>
+            <span class="hl-num">Number</span>
+          </div>
+        </div>`, 1));
+
+      // What viewers hear in the first second (about 3 words)
+      const first = a.words.slice(0, 3).join(" ");
+      const firstCore = a.core.split(/\s+/).slice(0, 3).join(" ");
+      let verdict;
+      if (a.removed) verdict = { level: "warn", text: "Those are just warm-up words. A lot of viewers have already swiped away by now." };
+      else if (hookWords.test(firstCore) || youWords.test(firstCore) || numberWords.test(firstCore) || /\?/.test(firstCore)) verdict = { level: "good", text: "Strong opening words. People will want to hear the rest." };
+      else verdict = { level: "tip", text: "OK, but try moving your most exciting word to the very start." };
+
+      out.appendChild(make(`
+        <div class="grid two" style="margin-bottom:16px">
+          <div class="card">
+            <div class="card-title">The first second</div>
+            <p style="margin:0 0 12px;color:var(--muted)">Viewers hear: <strong style="color:var(--text)">"${escapeHtml(first)}..."</strong></p>
+            ${checkList([verdict])}
+          </div>
+          <div class="card">
+            <div class="card-title">Score breakdown</div>
+            ${parts.map((p) => `<div class="part"><div class="name">${p.name}</div>${bar(a.marks[p.key])}<div class="num">${a.marks[p.key]}/10</div></div>`).join("")}
+          </div>
+        </div>`, 2));
+
+      out.appendChild(make(`<div class="card"><div class="card-title">What to work on</div>${checkList(a.checks)}</div>`, 3));
+
+      const fixIt = make(`<button class="btn primary block">${icon("pen")}Improve this hook</button>`, 4);
+      fixIt.onclick = () => { $("my-hook").value = text; openPage("improve"); fixHook(false); };
+      out.appendChild(fixIt);
+      animateIn(out);
+    }
+
+    function analyzeThis(line) {
+      $("analyze-hook").value = line;
+      openPage("analyze");
+      analyzeHook(false);
+    }
+
+    // ---------- Compare ----------
+    function compareHooks() {
+      const textA = $("hook-a").value.trim();
+      const textB = $("hook-b").value.trim();
+      const out = $("compare-results");
+      out.innerHTML = "";
+      if (!textA || !textB) {
+        out.appendChild(make(`<div class="card">${emptyState("info", "Write a hook in both boxes first.")}</div>`, 0));
+        $(textA ? "hook-b" : "hook-a").focus();
+        return;
+      }
+      const A = analyseHook(textA);
+      const B = analyseHook(textB);
+      recordScore(A);
+      recordScore(B);
+      learnTyped(textA);
+      learnTyped(textB);
+      const win = A.score > B.score ? "A" : B.score > A.score ? "B" : null;
+      const gap = Math.abs(A.score - B.score);
+
+      out.appendChild(make(`
+        <div class="card verdict">
+          <div>
+            <h2>${win ? `Hook ${win} wins` : "It's a tie"}</h2>
+            <p>${win ? `${Math.max(A.score, B.score)} vs ${Math.min(A.score, B.score)}, ahead by ${gap} points` : `Both hooks score ${A.score}`}</p>
+          </div>
+          <span class="pill">${icon("trophy")}${win ? (gap <= 5 ? "Close call" : gap >= 25 ? "Clear winner" : "Winner") : "Even"}</span>
+        </div>`, 0));
+
+      const sides = make(`<div class="grid two" style="margin-bottom:16px"></div>`, 1);
+      [["A", A], ["B", B]].forEach(([name, h]) => {
+        const side = make(`
+          <div class="card side ${win === name ? "winner" : ""}">
+            <div class="who"><span>Hook ${name}</span>${win === name ? `<span class="chip">Winner</span>` : ""}</div>
+            <p class="line">${escapeHtml(h.original)}</p>
+            <div class="score-head">
+              ${ring(h.score, h.colour, 64, "1.1rem")}
+              <div><div>${pill(h)}</div><div class="kpi-sub" style="margin-top:6px">${h.type} · ${h.seconds}s to say</div></div>
+            </div>
+            <div class="actions">
+              <button class="btn sm" data-do="copy">${icon("copy")}Copy</button>
+              <button class="btn sm" data-do="save">${icon("bookmark")}Save</button>
+              <button class="btn sm ghost" data-do="analyze">${icon("pulse")}Analyze</button>
+            </div>
+          </div>`);
+        side.querySelector('[data-do="copy"]').onclick = () => copyText(h.original);
+        side.querySelector('[data-do="save"]').onclick = () => saveHook(h.original);
+        side.querySelector('[data-do="analyze"]').onclick = () => analyzeThis(h.original);
+        sides.appendChild(side);
+      });
+      out.appendChild(sides);
+
+      out.appendChild(make(`
+        <div class="card">
+          <div class="card-title">Head to head</div>
+          <div class="cmp-row cmp-head"><div></div><div>Hook A</div><div></div><div>Hook B</div><div></div></div>
+          ${parts.map((p) => {
+            const ma = A.marks[p.key], mb = B.marks[p.key];
+            return `<div class="cmp-row"><div class="name">${p.name}</div>
+              ${bar(ma)}<div class="num ${ma >= mb ? "win" : "lose"}">${ma}</div>
+              ${bar(mb)}<div class="num ${mb >= ma ? "win" : "lose"}">${mb}</div></div>`;
+          }).join("")}
+        </div>`, 2));
+
+      let why;
+      if (win) {
+        const W = win === "A" ? A : B, L = win === "A" ? B : A;
+        const lose = win === "A" ? "B" : "A";
+        const better = parts.filter((p) => W.marks[p.key] > L.marks[p.key]);
+        const worse = parts.filter((p) => L.marks[p.key] > W.marks[p.key]);
+        const items = better.map((p) => ({ level: "good", text: `${p.name}: ${W.marks[p.key]}/10 vs ${L.marks[p.key]}/10` }));
+        if (worse.length) items.push({ level: "tip", text: `Hook ${lose} is better at ${worse.map((p) => p.name.toLowerCase()).join(" and ")}. Try mixing that into Hook ${win}.` });
+        else items.push({ level: "tip", text: `Hook ${win} is as good or better at everything. Use it.` });
+        if (gap <= 5) items.push({ level: "tip", text: "It's close. Try filming both and see which one people watch for longer." });
+        why = `<div class="card"><div class="card-title">Why Hook ${win} wins</div>${checkList(items)}</div>`;
+      } else {
+        why = `<div class="card"><div class="card-title">Too close to call</div>${checkList([{ level: "tip", text: "Both hooks are just as strong. Try filming both and see which one people watch for longer." }])}</div>`;
+      }
+      out.appendChild(make(why, 3));
+      animateIn(out);
+    }
+
+    // ---------- Library ----------
+    function saveHook(line) {
+      const saved = getSaved();
+      if (!saved.includes(line)) {
+        saved.unshift(line);
+        store("hooked-saved", saved);
+      }
+      showToast("Saved to your library");
+      updateBadge();
+    }
+
+    function removeHook(line) {
+      store("hooked-saved", getSaved().filter((s) => s !== line));
+      updateBadge();
+      showSaved();
+    }
+
+    function updateBadge() { $("saved-count").textContent = getSaved().length; }
+
+    function showSaved() {
+      const list = $("saved-list");
+      const saved = getSaved();
+      list.innerHTML = "";
+      if (!saved.length) {
+        list.appendChild(make(`<div class="card">${emptyState("bookmark", "No saved hooks yet. Press Save on a hook you like.")}</div>`, 0));
+        return;
+      }
+      saved.forEach((line, i) => {
+        const a = analyseHook(line);
+        const card = make(`
+          <div class="card hook">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+              <span class="chip">${a.type}</span>
+              <span class="pill"><span class="dot" style="background:${a.colour}"></span>${a.score} · ${a.label}</span>
+            </div>
+            <p class="line">${escapeHtml(line)}</p>
+            <div class="actions">
+              <button class="btn sm" data-do="copy">${icon("copy")}Copy</button>
+              <button class="btn sm ghost" data-do="analyze">${icon("pulse")}Analyze</button>
+              <button class="btn sm ghost" data-do="remove">${icon("trash")}Remove</button>
+            </div>
+          </div>`, i);
+        card.querySelector('[data-do="copy"]').onclick = () => copyText(line);
+        card.querySelector('[data-do="analyze"]').onclick = () => analyzeThis(line);
+        card.querySelector('[data-do="remove"]').onclick = () => removeHook(line);
+        list.appendChild(card);
+      });
+    }
+
+    // ---------- Dashboard ----------
+    function showDashboard() {
+      const history = getHistory();
+      const generated = load("hooked-generated", 0);
+      const avg = history.length ? Math.round(history.reduce((s, h) => s + h.score, 0) / history.length) : 0;
+      const best = history.length ? Math.max(...history.map((h) => h.score)) : 0;
+
+      const kpis = [
+        ["Hooks generated", generated, "All time"],
+        ["Hooks scored", history.length, "All time"],
+        ["Average score", avg, history.length ? rating(avg).label : "No scores yet"],
+        ["Best score", best, history.length ? rating(best).label : "No scores yet"]
+      ];
+      $("kpis").innerHTML = "";
+      kpis.forEach(([label, value, sub], i) => {
+        $("kpis").appendChild(make(`<div class="card"><div class="kpi-label">${label}</div><div class="kpi-value" data-count="${value}">0</div><div class="kpi-sub">${sub}</div></div>`, i));
+      });
+
+      drawChart(history.slice(0, 12).reverse());
+
+      const tools = [
+        ["generate", "sparkle", "Generate", "New hooks from a video idea"],
+        ["improve", "pen", "Improve", "Make a weak hook stronger"],
+        ["analyze", "pulse", "Analyze", "See what works and what doesn't"],
+        ["compare", "scale", "Compare", "Pick the better of two hooks"],
+        ["style", "user", "My Style", "Make new hooks sound like you"]
+      ];
+      $("quick").innerHTML = "";
+      tools.forEach(([page, ic, name, desc]) => {
+        const b = make(`<button class="quick"><span class="q-icon">${icon(ic)}</span><span class="q-text"><div class="q-name">${name}</div><div class="q-desc">${desc}</div></span><span class="arrow">${icon("arrow")}</span></button>`);
+        b.onclick = () => openPage(page);
+        $("quick").appendChild(b);
+      });
+
+      const recent = $("recent");
+      if (!history.length) {
+        recent.innerHTML = emptyState("pulse", "No hooks scored yet. Analyze a hook and it shows up here.");
+      } else {
+        recent.innerHTML = `<table><thead><tr><th>Hook</th><th>Type</th><th>Score</th><th>When</th></tr></thead><tbody></tbody></table>`;
+        history.slice(0, 8).forEach((h) => {
+          const r = rating(h.score);
+          const row = document.createElement("tr");
+          row.innerHTML = `<td class="hook-cell">${escapeHtml(h.text)}</td><td class="muted">${h.type}</td>
+            <td><span class="pill"><span class="dot" style="background:${r.colour}"></span>${h.score}</span></td><td class="muted">${timeAgo(h.at)}</td>`;
+          row.onclick = () => analyzeThis(h.text);
+          recent.querySelector("tbody").appendChild(row);
+        });
+      }
+      animateIn($("page-dashboard"));
+    }
+
+    // Bar chart of recent scores, with a dashed line at 70 ("Strong")
+    function drawChart(items) {
+      const box = $("chart");
+      if (!items.length) {
+        box.innerHTML = emptyState("pulse", "Your scores will show up here.");
+        return;
+      }
+      const W = 520, H = 200, left = 30, right = 8, top = 10, bottom = 22;
+      const plotW = W - left - right, plotH = H - top - bottom;
+      const slot = plotW / 12;
+      const barW = Math.min(26, slot - 8);
+      const y = (v) => top + plotH - (v / 100) * plotH;
+      const base = y(0);
+
+      let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Recent hook scores">`;
+      [0, 50, 100].forEach((v) => {
+        svg += `<line class="grid-line" x1="${left}" x2="${W - right}" y1="${y(v)}" y2="${y(v)}"/>`;
+        svg += `<text class="axis-text" x="${left - 8}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+      });
+      items.forEach((h, i) => {
+        const x = left + i * slot + (slot - barW) / 2;
+        const top_ = y(h.score);
+        const r = Math.min(4, base - top_);
+        const d = `M${x},${base} V${top_ + r} Q${x},${top_} ${x + r},${top_} H${x + barW - r} Q${x + barW},${top_} ${x + barW},${top_ + r} V${base} Z`;
+        svg += `<path class="chart-bar" data-i="${i}" d="${d}" style="animation-delay:${i * 50}ms"/>`;
+      });
+      svg += `<line class="ref-line" x1="${left}" x2="${W - right}" y1="${y(70)}" y2="${y(70)}"/>`;
+      svg += `<text class="axis-text" x="${W - right}" y="${y(70) - 6}" text-anchor="end">Strong (70)</text>`;
+      // Big invisible areas so hovering is easy
+      items.forEach((h, i) => {
+        svg += `<rect class="hit" data-i="${i}" x="${left + i * slot}" y="${top}" width="${slot}" height="${plotH}" fill="transparent"/>`;
+      });
+      svg += `</svg>`;
+
+      box.innerHTML = `<div class="chart-wrap">${svg}<div class="tooltip"></div></div>`;
+      const wrap = box.querySelector(".chart-wrap");
+      const tip = box.querySelector(".tooltip");
+      wrap.querySelectorAll(".hit").forEach((hit) => {
+        const i = Number(hit.dataset.i);
+        const h = items[i];
+        const barEl = wrap.querySelector(`.chart-bar[data-i="${i}"]`);
+        hit.addEventListener("mouseenter", () => {
+          wrap.classList.add("hovering");
+          barEl.classList.add("on");
+          tip.innerHTML = `<strong>${h.score}</strong> · ${rating(h.score).label}<div class="t">${escapeHtml(h.text.length > 70 ? h.text.slice(0, 70) + "..." : h.text)}</div>`;
+          const wr = wrap.getBoundingClientRect();
+          const br = barEl.getBoundingClientRect();
+          let lx = br.left - wr.left + br.width / 2 - 120;
+          lx = Math.max(0, Math.min(lx, wr.width - 240));
+          tip.style.left = lx + "px";
+          tip.style.top = Math.max(0, br.top - wr.top - 70) + "px";
+          tip.classList.add("show");
+        });
+        hit.addEventListener("mouseleave", () => {
+          wrap.classList.remove("hovering");
+          barEl.classList.remove("on");
+          tip.classList.remove("show");
+        });
+      });
+    }
+
+    // ---------- Pages ----------
+    const pageInfo = {
+      dashboard: ["Dashboard", "Your hook stats at a glance."],
+      generate:  ["Generate", "Create scroll-stopping hooks for any video idea."],
+      improve:   ["Improve", "Paste a hook and get stronger versions."],
+      analyze:   ["Analyze", "See exactly what makes a hook work."],
+      compare:   ["Compare", "Put two hooks head to head."],
+      style:     ["My Style", "Teach Hooked how you write, so new hooks sound like you."],
+      library:   ["Library", "Hooks you've saved."]
+    };
+
+    function openPage(name) {
+      document.querySelectorAll(".nav-item").forEach((n) => n.classList.toggle("active", n.dataset.page === name));
+      document.querySelectorAll(".page").forEach((p) => p.classList.toggle("active", p.id === "page-" + name));
+      $("page-title").textContent = pageInfo[name][0];
+      $("page-sub").textContent = pageInfo[name][1];
+      $("new-hook-btn").style.visibility = name === "generate" ? "hidden" : "visible";
+      if (name === "dashboard") showDashboard();
+      if (name === "library") showSaved();
+      if (name === "style") renderStylePage();
+      if (name === "generate") updateStyleHint();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    document.querySelectorAll(".nav-item").forEach((n) => { n.onclick = () => openPage(n.dataset.page); });
+    $("new-hook-btn").onclick = () => openPage("generate");
+    $("make-btn").onclick = makeHooks;
+    $("fix-btn").onclick = fixHook;
+    $("analyze-btn").onclick = analyzeHook;
+    $("compare-btn").onclick = compareHooks;
+    $("use-style").onchange = (e) => store("hooked-use-style", e.target.checked);
+    $("learn-toggle").onchange = (e) => store("hooked-learn", e.target.checked);
+    $("style-add-btn").onclick = () => {
+      const added = learnHooks($("style-input").value.split("\n"));
+      $("style-input").value = "";
+      showToast(added ? `Added ${added} hook${added === 1 ? "" : "s"} to your style` : "Those hooks are already in your style");
+      updateStyleHint();
+      renderStylePage();
+    };
+    $("style-import-btn").onclick = () => {
+      const added = learnHooks(getSaved());
+      showToast(added ? `Imported ${added} hook${added === 1 ? "" : "s"} from your Library` : "Nothing new to import");
+      updateStyleHint();
+      renderStylePage();
+    };
+    $("topic").addEventListener("keydown", (e) => { if (e.key === "Enter") makeHooks(); });
+
+    paintIcons();
+    setupSwitcher();
+    updateBadge();
+    updateStyleHint();
+    showDashboard();
+
+    // Opened from another website with a topic (like an episode title)? Go straight to Generate.
+    const startTopic = new URLSearchParams(location.search).get("topic");
+    if (startTopic) {
+      openPage("generate");
+      $("topic").value = startTopic;
+      makeHooks();
+    }
+  </script>
+</body>
+</html>
