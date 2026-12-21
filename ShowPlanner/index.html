@@ -2,7 +2,12 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0b0f">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="ShowPlanner">
   <title>ShowPlanner</title>
   <script>
     // Pick light or dark before the page draws, so it never flashes
@@ -40,8 +45,8 @@
       }
       // Background
       const bg = L.bg || {};
-      const s = Math.max(4, Math.min(70, bg.strength || 30));
-      const mix = (c, p) => `color-mix(in srgb, ${c} ${p}%, transparent)`;
+      const s = Math.max(4, Math.min(100, bg.strength || 30));
+      const mix = (c, p) => `color-mix(in srgb, ${c} ${Math.min(100, p)}%, transparent)`;
       const flat = (c, p) => `color-mix(in srgb, ${c} ${p}%, var(--bg))`;
       let img = "";
       if (bg.kind === "gradient" && bg.colors && bg.colors.length) {
@@ -519,14 +524,52 @@
     .dialog-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; }
     .dialog-actions .left { margin-right: auto; }
 
-    /* ---------- Ideas ---------- */
-    .spark-text { font-family: var(--serif); font-size: 1.55rem; line-height: 1.35; letter-spacing: -0.01em; margin: 0 0 20px; min-height: 2.7em; max-width: 46ch; }
-    .spark-text .w { display: inline-block; }
+    /* ---------- Ideas: videos you like + idea generator ---------- */
     .add-row { display: flex; gap: 10px; }
     .add-row input { margin: 0; }
+    .ideas-note { color: var(--faint); font-size: 0.8rem; margin: 10px 0 0; }
+    .vid-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; margin-top: 18px; }
+    .vid-empty { margin-top: 18px; border: 1px dashed var(--border-strong); border-radius: var(--radius-sm); padding: 26px 16px; text-align: center; color: var(--muted); font-size: 0.88rem; }
+    .vid-empty svg.icon { width: 24px; height: 24px; color: var(--faint); display: block; margin: 0 auto 8px; stroke-width: 1.5; }
+    .vid { display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; background: var(--surface); }
+    .vid-thumb { position: relative; display: grid; place-items: center; aspect-ratio: 16 / 9; background: var(--surface-2); color: var(--faint); overflow: hidden; }
+    .vid-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 0.4s var(--ease); }
+    .vid-thumb:hover img { transform: scale(1.04); }
+    .vid-thumb svg.icon { width: 28px; height: 28px; stroke-width: 1.5; }
+    .vid-site { position: absolute; left: 8px; top: 8px; z-index: 1; font-size: 0.68rem; font-weight: 600; letter-spacing: 0.02em; padding: 2px 8px; border-radius: 999px; background: rgba(0, 0, 0, 0.62); color: #fff; }
+    .vid-body { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px 12px; flex: 1; }
+    .vid-top { display: flex; gap: 6px; align-items: flex-start; }
+    .vid-title { flex: 1; font-weight: 600; font-size: 0.88rem; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .vid-title.loading { color: var(--faint); font-weight: 500; }
+    .vid-by { color: var(--faint); font-size: 0.75rem; margin-top: -4px; }
+    .vid .note { margin: 0; padding: 7px 10px; font-size: 0.8rem; }
+    .vibe-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .vibe { --vc: var(--accent); display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px 0 8px; border: 1px solid var(--border); border-radius: 999px; background: transparent; color: var(--muted); font: inherit; font-size: 0.74rem; font-weight: 500; cursor: pointer; transition: background 0.2s, color 0.2s, border-color 0.2s; }
+    .vibe::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--vc); flex: none; }
+    .vibe:hover { color: var(--text); border-color: var(--border-strong); }
+    .vibe.on { color: var(--vc); background: color-mix(in srgb, var(--vc) 13%, transparent); border-color: transparent; font-weight: 600; }
+    .vibe.big { height: 30px; font-size: 0.82rem; padding: 0 12px 0 10px; }
+    .vibe.match { --vc: var(--text); }
+    .gen-opts { display: grid; gap: 16px; }
+    .gen-label { font-size: 0.8rem; font-weight: 500; color: var(--muted); margin-bottom: 8px; }
+    .gen-opts .lk-seg { max-width: 420px; }
+    .gen-go { margin-top: 4px; }
+    .gen-results { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-top: 22px; }
+    .gen-idea { --vc: var(--accent); display: flex; flex-direction: column; gap: 10px; padding: 16px 18px 16px; border: 1px solid var(--border); border-top: 3px solid var(--vc); border-radius: var(--radius-sm); background: var(--surface); }
+    .gen-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+    .gen-title { font-family: var(--serif); font-size: 1.28rem; line-height: 1.25; letter-spacing: -0.01em; }
+    .gen-log { font-size: 0.92rem; line-height: 1.5; }
+    .gen-beats { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 0.84rem; line-height: 1.45; color: var(--muted); }
+    .gen-beats b { color: var(--text); font-weight: 600; }
+    .gen-from { display: flex; align-items: center; gap: 6px; font-size: 0.76rem; color: var(--faint); min-width: 0; }
+    .gen-from span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .gen-from svg.icon { width: 13px; height: 13px; flex: none; }
+    .gen-idea .actions { margin-top: auto; padding-top: 4px; }
     .idea { display: flex; align-items: flex-start; gap: 12px; }
-    .idea-text { flex: 1; font-family: var(--serif); font-size: 1.08rem; }
-    .idea-when { font-family: var(--mono); color: var(--faint); font-size: 0.72rem; margin-top: 4px; }
+    .idea-text { flex: 1; }
+    .idea-title { font-family: var(--serif); font-size: 1.12rem; }
+    .idea-log { color: var(--muted); font-size: 0.88rem; margin-top: 3px; line-height: 1.45; }
+    .idea-when { font-family: var(--mono); color: var(--faint); font-size: 0.72rem; margin-top: 6px; }
 
     @media (max-width: 720px) {
       .scene-top { grid-template-columns: auto 1fr; }
@@ -1026,6 +1069,616 @@
       .doc-page { width: auto; min-height: 0; padding: 0; margin: 0; border: none; box-shadow: none; }
       @page { margin: 1in; }
     }
+
+    /* =====================================================================
+       Glow-up layer: depth, light and colour on top of everything above.
+       Uses the same colour variables, so every Customize look still works.
+       ===================================================================== */
+    :root {
+      --accent-2: var(--accent);
+      --grad: linear-gradient(135deg, var(--accent), var(--accent-2));
+      --glow: color-mix(in srgb, var(--accent) 38%, transparent);
+      --hl: inset 0 1px 0 rgba(255, 255, 255, 0.75);
+      --card-shadow: 0 1px 2px rgba(20, 22, 29, 0.04), 0 10px 28px -16px rgba(20, 22, 29, 0.18);
+      --lift-shadow: 0 2px 4px rgba(20, 22, 29, 0.05), 0 22px 44px -20px rgba(20, 22, 29, 0.3);
+      --aurora: 0.55;
+    }
+    :root[data-theme="dark"] {
+      --bg: #0a0b0f;
+      --surface: #14151b;
+      --surface-2: #1c1d25;
+      --surface-3: #262833;
+      --border: #22242d;
+      --border-strong: #353846;
+      --hl: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      --card-shadow: 0 1px 0 rgba(0, 0, 0, 0.4), 0 14px 34px -18px rgba(0, 0, 0, 0.85);
+      --lift-shadow: 0 2px 0 rgba(0, 0, 0, 0.4), 0 26px 50px -20px rgba(0, 0, 0, 0.95);
+      --aurora: 0.8;
+    }
+    @supports (color: oklch(from red l c h)) {
+      :root { --accent-2: oklch(from var(--accent) calc(l - 0.03) c calc(h - 38)); }
+    }
+    :root[data-bg] { --aurora: 0; }
+    :root[data-bg] body::after { opacity: 0.03; }
+    :root[data-bg] .topbar h1, :root[data-bg] .topbar p { text-shadow: 0 1px 2px color-mix(in srgb, var(--bg) 45%, transparent), 0 0 18px color-mix(in srgb, var(--bg) 65%, transparent); }
+    :root[data-bg] .topbar p { color: color-mix(in srgb, var(--text) 85%, transparent); }
+    :root[data-bg] .sidebar { background: color-mix(in srgb, var(--bg) 58%, transparent); }
+
+    /* Soft moving light behind everything, plus a little film grain */
+    body::before, body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+    body::before {
+      inset: -20%;
+      opacity: var(--aurora);
+      background:
+        radial-gradient(38% 34% at 22% 18%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%),
+        radial-gradient(34% 30% at 82% 12%, color-mix(in srgb, var(--accent-2) 18%, transparent), transparent 70%),
+        radial-gradient(40% 36% at 70% 88%, color-mix(in srgb, var(--c-idea) 14%, transparent), transparent 70%);
+      filter: blur(20px);
+      animation: aurora 26s ease-in-out infinite alternate;
+    }
+    body::after {
+      opacity: 0.05;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+    :root[data-theme="dark"] body::after { opacity: 0.07; mix-blend-mode: overlay; }
+    @keyframes aurora {
+      0% { transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }
+      50% { transform: translate3d(3%, 2%, 0) rotate(6deg) scale(1.06); }
+      100% { transform: translate3d(-3%, 3%, 0) rotate(-4deg) scale(1.02); }
+    }
+    ::selection { background: color-mix(in srgb, var(--accent) 30%, transparent); }
+
+    /* Thin, rounded scrollbars */
+    * { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 99px; border: 3px solid transparent; background-clip: padding-box; }
+    ::-webkit-scrollbar-track { background: transparent; }
+
+    /* ---------- Sidebar ---------- */
+    .sidebar {
+      background: color-mix(in srgb, var(--bg) 72%, transparent);
+      -webkit-backdrop-filter: blur(22px) saturate(1.3); backdrop-filter: blur(22px) saturate(1.3);
+      border-right-color: color-mix(in srgb, var(--text) 7%, transparent);
+    }
+    .brand-mark { background: var(--grad); color: var(--on-accent); box-shadow: 0 6px 16px -6px var(--glow), var(--hl); }
+    .brand { font-size: 1.16rem; }
+    .nav { gap: 3px; }
+    .nav-indicator { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ic, var(--accent)) 22%, transparent); }
+    .nav-indicator::before { content: ""; position: absolute; left: -14px; top: 9px; bottom: 9px; width: 3px; border-radius: 0 3px 3px 0; background: var(--ic, var(--accent)); box-shadow: 0 0 12px var(--ic, var(--accent)); }
+    .nav-item { transition: color 0.2s var(--ease), transform 0.2s var(--ease); }
+    .nav-item:hover { transform: translateX(2px); }
+    .nav-item.active svg.icon { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--nc) 70%, transparent)); }
+    .nav-item .badge { min-width: 22px; height: 20px; display: grid; place-items: center; padding: 0 6px; border-radius: 99px; background: color-mix(in srgb, var(--text) 6%, transparent); color: var(--muted); font-size: 0.68rem; }
+    .nav-item .badge:empty { display: none; }
+    .nav-item.active .badge { background: color-mix(in srgb, var(--nc) 18%, transparent); color: var(--nc); font-weight: 600; }
+    .side-btn { border-style: solid; border-color: color-mix(in srgb, var(--text) 9%, transparent); background: color-mix(in srgb, var(--surface) 50%, transparent); }
+    .side-btn:hover, .side-btn.on { box-shadow: 0 6px 18px -10px var(--glow); }
+    .switcher-menu, .toast { -webkit-backdrop-filter: blur(20px) saturate(1.4); backdrop-filter: blur(20px) saturate(1.4); }
+    .switcher-menu { background: color-mix(in srgb, var(--surface) 86%, transparent); }
+
+    /* ---------- Page header ---------- */
+    .topbar { position: relative; align-items: center; border-bottom: none; padding-bottom: 26px; }
+    .topbar::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: linear-gradient(90deg, color-mix(in srgb, var(--pc, var(--accent)) 60%, transparent), color-mix(in srgb, var(--text) 10%, transparent) 40%, transparent); }
+    .topbar > div:first-child { display: flex; align-items: center; gap: 18px; min-width: 0; }
+    .page-badge {
+      width: 56px; height: 56px; flex: none; display: grid; place-items: center; border-radius: 16px;
+      color: #fff;
+      background: linear-gradient(135deg, color-mix(in srgb, var(--pc, var(--accent)) 78%, white), var(--pc, var(--accent)) 50%, color-mix(in srgb, var(--pc, var(--accent)) 65%, var(--c-idea)));
+      box-shadow: 0 10px 26px -10px color-mix(in srgb, var(--pc, var(--accent)) 75%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -8px 16px -8px rgba(0, 0, 0, 0.25);
+      transition: background 0.4s var(--ease), box-shadow 0.4s var(--ease);
+    }
+    .page-badge svg.icon { width: 26px; height: 26px; stroke-width: 1.9; }
+    .page-badge.pop { animation: badgePop 0.6s var(--ease); }
+    @keyframes badgePop { 0% { transform: scale(0.6) rotate(-12deg); opacity: 0; } 60% { transform: scale(1.08) rotate(3deg); opacity: 1; } 100% { transform: none; } }
+    .topbar h1 { font-size: 2.65rem; font-weight: 700; letter-spacing: -0.03em; }
+    .topbar p { margin-top: 6px; }
+
+    /* ---------- Cards ---------- */
+    .card { box-shadow: var(--card-shadow), var(--hl); }
+    :root[data-theme="dark"] .card { border-color: color-mix(in srgb, var(--text) 7%, transparent); }
+    .card-title { font-weight: 600; }
+    .ep-list, .cal-main { box-shadow: var(--card-shadow), var(--hl); }
+    .char-card, .gen-idea, .vid { transition: transform 0.3s var(--ease), box-shadow 0.3s var(--ease), border-color 0.3s var(--ease); }
+    .char-card:hover, .gen-idea:hover, .vid:hover { transform: translateY(-3px); box-shadow: var(--lift-shadow), var(--hl); }
+    .gen-idea, .vid { box-shadow: var(--card-shadow), var(--hl); }
+    .gen-idea { background: linear-gradient(180deg, color-mix(in srgb, var(--vc) 7%, var(--surface)), var(--surface) 55%); }
+    .add-card { transition: color 0.2s, border-color 0.2s, background 0.2s, transform 0.3s var(--ease); }
+    .add-card:hover { background: var(--accent-soft); transform: translateY(-2px); }
+
+    /* ---------- Buttons ---------- */
+    .btn { background: color-mix(in srgb, var(--surface) 70%, transparent); border-color: color-mix(in srgb, var(--text) 12%, transparent); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05), var(--hl); transition: background 0.2s var(--ease), border-color 0.2s var(--ease), color 0.2s var(--ease), transform 0.15s var(--ease), box-shadow 0.25s var(--ease), filter 0.2s; }
+    .btn:hover { border-color: color-mix(in srgb, var(--text) 22%, transparent); }
+    .btn:active { transform: scale(0.97); }
+    .btn.ghost { background: transparent; box-shadow: none; }
+    .btn.primary {
+      background: var(--grad); border-color: transparent; color: var(--on-accent); font-weight: 600;
+      box-shadow: 0 8px 20px -8px var(--glow), inset 0 1px 0 rgba(255, 255, 255, 0.3), inset 0 -1px 0 rgba(0, 0, 0, 0.12);
+    }
+    .btn.primary:hover { background: var(--grad); border-color: transparent; filter: brightness(1.07) saturate(1.05); transform: translateY(-1px); box-shadow: 0 12px 26px -8px var(--glow), inset 0 1px 0 rgba(255, 255, 255, 0.3); }
+    .btn.primary:active { transform: translateY(0) scale(0.97); }
+    .btn.primary::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.28) 50%, transparent 70%); transform: translateX(-120%); transition: transform 0.7s var(--ease); pointer-events: none; }
+    .btn.primary:hover::after { transform: translateX(120%); }
+    .icon-btn { transition: background 0.2s, color 0.2s, transform 0.15s; }
+    .icon-btn:active { transform: scale(0.9); }
+
+    /* ---------- Forms ---------- */
+    input, select, textarea { background: color-mix(in srgb, var(--surface) 80%, transparent); }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 16%, transparent); }
+    .bare:focus { box-shadow: none; }
+    .task input:checked { background: var(--grad); border-color: transparent; box-shadow: 0 3px 8px -3px var(--glow); }
+    .task input:checked::after { border-color: var(--on-accent); }
+
+    /* ---------- Dashboard ---------- */
+    .show-head {
+      position: relative; overflow: hidden; padding: 26px 28px; margin-bottom: 22px;
+      border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent); border-radius: calc(var(--radius) + 6px);
+      background:
+        radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--accent) 28%, transparent), transparent 55%),
+        radial-gradient(90% 120% at 100% 100%, color-mix(in srgb, var(--accent-2) 16%, transparent), transparent 60%),
+        color-mix(in srgb, var(--surface) 72%, transparent);
+      -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+      box-shadow: var(--card-shadow), var(--hl);
+    }
+    .show-head::after { content: ""; position: absolute; right: -60px; top: -80px; width: 260px; height: 260px; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent); box-shadow: 0 0 0 40px color-mix(in srgb, var(--accent) 4%, transparent), 0 0 0 80px color-mix(in srgb, var(--accent) 3%, transparent); pointer-events: none; }
+    .show-head .brand-mark { width: 64px; height: 64px; border-radius: 18px; background: var(--grad); box-shadow: 0 14px 30px -12px var(--glow), inset 0 1px 0 rgba(255, 255, 255, 0.35); }
+    .show-head .brand-mark svg.icon { width: 30px; height: 30px; }
+    .show-name { font-size: 2.1rem; font-weight: 700; }
+    .kpis { gap: 14px; border: none; margin-bottom: 22px; }
+    .kpis .card, .kpis .card:first-child {
+      position: relative; overflow: hidden; padding: 18px 20px 18px;
+      border: 1px solid color-mix(in srgb, var(--text) 8%, transparent); border-radius: var(--radius);
+      background: color-mix(in srgb, var(--surface) 72%, transparent);
+      -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+      box-shadow: var(--card-shadow), var(--hl);
+      transition: transform 0.3s var(--ease), box-shadow 0.3s var(--ease);
+    }
+    .kpis .card::before { content: ""; position: absolute; inset: 0 0 auto; height: 2px; background: linear-gradient(90deg, var(--kc, var(--accent)), transparent 80%); opacity: 0.8; }
+    .kpis .card:hover { transform: translateY(-2px); box-shadow: var(--lift-shadow), var(--hl); }
+    .kpi-icon { width: 36px; height: 36px; border-radius: 11px; box-shadow: 0 6px 16px -8px var(--kc); background: color-mix(in srgb, var(--kc) 16%, transparent); }
+    .kpi-icon svg.icon { width: 18px; height: 18px; }
+    .kpi-value { font-weight: 700; }
+    .countdown { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; font-weight: 700; filter: drop-shadow(0 6px 18px var(--glow)); }
+    .meter { background: color-mix(in srgb, var(--text) 8%, transparent); }
+    .meter-fill { background: var(--grad); box-shadow: 0 0 10px -1px var(--glow); }
+    .meter-fill[class*="st-"] { background: var(--st); box-shadow: 0 0 10px -2px var(--st); }
+    .meter-fill.done { background: var(--good); }
+    .stage-row .meter, .stage-row .meter-fill { border-radius: 99px; }
+    .up-item { border-radius: var(--radius-sm); }
+
+    /* ---------- Episode list ---------- */
+    .ep-row::after { content: ""; position: absolute; left: 0; top: 14px; bottom: 14px; width: 3px; border-radius: 0 3px 3px 0; background: var(--st, var(--accent)); opacity: 0; transform: scaleY(0.4); transition: opacity 0.2s, transform 0.3s var(--ease); z-index: 2; }
+    .ep-row:hover::after { opacity: 1; transform: none; }
+    .ep-row::before { background: linear-gradient(90deg, color-mix(in srgb, var(--st, var(--accent)) 9%, transparent), transparent 70%); }
+    .ep-list .ep-row:last-of-type { border-bottom-color: color-mix(in srgb, var(--text) 6%, transparent); }
+    .chip { border-color: color-mix(in srgb, var(--text) 12%, transparent); }
+    .chip[class*="st-"] { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--st) 22%, transparent); }
+
+    /* ---------- Calendar, characters, dialogs, toast ---------- */
+    .cal-cell.today .num { background: var(--grad); box-shadow: 0 4px 12px -3px var(--glow); }
+    .avatar { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 4px 10px -4px rgba(0, 0, 0, 0.35); }
+    .char-pic { background: radial-gradient(80% 90% at 50% 100%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 70%); }
+    dialog { border-radius: calc(var(--radius) + 8px); box-shadow: 0 40px 80px -30px rgba(0, 0, 0, 0.55), var(--hl); }
+    dialog::backdrop { -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+    .toast { background: color-mix(in srgb, var(--text) 88%, transparent); box-shadow: 0 16px 36px -12px rgba(0, 0, 0, 0.45); }
+
+    /* Turn the extra light and motion down when asked */
+    :root[data-motion="off"] body::before { animation: none; }
+    @media (prefers-reduced-motion: reduce) { body::before { animation: none; } }
+    @media (max-width: 720px) {
+      .page-badge { display: none; }
+      .topbar { flex-wrap: wrap; align-items: flex-end; }
+      .topbar h1 { font-size: 2rem; }
+      .show-head { padding: 18px; gap: 14px; }
+      .show-head .brand-mark { width: 48px; height: 48px; border-radius: 14px; }
+      .show-name { font-size: 1.6rem; }
+      .nav-indicator::before { display: none; }
+    }
+
+    /* =====================================================================
+       Wow layer: mouse spotlight, animated hero, confetti and quick search
+       ===================================================================== */
+    /* A soft light follows the mouse across cards */
+    .card:not(.show-head), .gen-idea, .vid { position: relative; }
+    .card:not(.show-head)::after, .gen-idea::after, .vid::after {
+      content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 3;
+      opacity: 0; transition: opacity 0.35s var(--ease);
+      background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--accent) 10%, transparent), transparent 45%);
+    }
+    .spot::after { opacity: 1 !important; }
+    .card.spot:not(.show-head), .gen-idea.spot, .vid.spot { border-color: color-mix(in srgb, var(--accent) 28%, var(--border)); }
+
+    /* Hero banner: a light runs around the edge, sparkles float, the icon tilts */
+    @property --ang { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
+    .show-head::before {
+      content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; pointer-events: none;
+      background: conic-gradient(from var(--ang), transparent 0 62%, var(--accent) 76%, var(--accent-2) 84%, transparent 94%);
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+      mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+      animation: spinEdge 6s linear infinite;
+    }
+    @keyframes spinEdge { to { --ang: 360deg; } }
+    .show-head > * { position: relative; z-index: 1; }
+    .show-head .sparkles { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; border-radius: inherit; }
+    .show-head .sparkles i { position: absolute; bottom: -10px; width: var(--s); height: var(--s); border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); opacity: 0; animation: floatUp var(--d) linear infinite; animation-delay: var(--dl); }
+    .show-head .sparkles i:nth-child(3n) { background: var(--accent-2); box-shadow: 0 0 10px var(--accent-2); }
+    @keyframes floatUp { 0% { transform: translate(0, 0); opacity: 0; } 15% { opacity: 0.85; } 100% { transform: translate(var(--dx), -170px); opacity: 0; } }
+    .show-head .brand-mark { transform: perspective(500px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateZ(0); transition: transform 0.4s var(--ease), box-shadow 0.4s var(--ease); }
+    .show-head:hover .brand-mark { box-shadow: 0 18px 36px -12px var(--glow), inset 0 1px 0 rgba(255, 255, 255, 0.35); }
+
+    /* Confetti */
+    #confetti { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 300; pointer-events: none; }
+
+    /* Quick search (Cmd/Ctrl + K) */
+    .search-btn { display: flex; align-items: center; gap: 10px; width: 100%; height: 36px; margin: 0 0 18px; padding: 0 8px 0 10px; border: 1px solid color-mix(in srgb, var(--text) 9%, transparent); border-radius: var(--radius-sm); background: color-mix(in srgb, var(--surface) 55%, transparent); color: var(--faint); font: inherit; font-size: 0.86rem; cursor: pointer; box-shadow: var(--hl); transition: border-color 0.2s, color 0.2s, box-shadow 0.25s; }
+    .search-btn:hover { color: var(--text); border-color: color-mix(in srgb, var(--accent) 40%, transparent); box-shadow: 0 6px 18px -10px var(--glow), var(--hl); }
+    .search-btn svg.icon { width: 15px; height: 15px; }
+    .search-btn kbd, .pal-foot kbd { margin-left: auto; font-family: var(--sans); font-size: 0.7rem; padding: 1px 6px; border-radius: 5px; border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--muted); }
+    dialog.palette { width: min(600px, calc(100vw - 32px)); padding: 0; margin-top: 12vh; overflow: hidden; background: color-mix(in srgb, var(--surface) 90%, transparent); -webkit-backdrop-filter: blur(24px) saturate(1.5); backdrop-filter: blur(24px) saturate(1.5); }
+    dialog.palette[open] { animation: palIn 0.32s var(--ease); }
+    @keyframes palIn { from { opacity: 0; transform: translateY(-10px) scale(0.97); } to { opacity: 1; transform: none; } }
+    .pal-top { display: flex; align-items: center; gap: 12px; padding: 4px 18px; border-bottom: 1px solid var(--border); }
+    .pal-top svg.icon { color: var(--accent); }
+    .pal-top input { margin: 0; padding: 16px 0; border: none; background: transparent; font-size: 1.05rem; box-shadow: none !important; }
+    .pal-list { max-height: min(56vh, 440px); overflow-y: auto; padding: 8px; }
+    .pal-group { padding: 10px 10px 6px; color: var(--faint); font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.12em; text-transform: uppercase; }
+    .pal-item { display: flex; align-items: center; gap: 12px; width: 100%; padding: 9px 10px; border: none; border-radius: var(--radius-sm); background: transparent; color: var(--text); font: inherit; font-size: 0.92rem; text-align: left; cursor: pointer; }
+    .pal-item .pi { width: 30px; height: 30px; flex: none; display: grid; place-items: center; border-radius: 9px; color: var(--ic, var(--accent)); background: color-mix(in srgb, var(--ic, var(--accent)) 14%, transparent); }
+    .pal-item .pi svg.icon { width: 16px; height: 16px; }
+    .pal-item .pt { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pal-item .ps { color: var(--faint); font-size: 0.78rem; }
+    .pal-item.on { background: color-mix(in srgb, var(--accent) 13%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 25%, transparent); }
+    .pal-item.on .ps { color: var(--muted); }
+    .pal-empty { padding: 30px 10px; text-align: center; color: var(--muted); }
+    .pal-foot { display: flex; gap: 16px; padding: 10px 18px; border-top: 1px solid var(--border); color: var(--faint); font-size: 0.76rem; }
+    .pal-foot kbd { margin: 0 4px 0 0; }
+
+    :root[data-motion="off"] .show-head::before, :root[data-motion="off"] .show-head .sparkles { display: none; }
+    @media (prefers-reduced-motion: reduce) { .show-head::before, .show-head .sparkles { display: none; } }
+    @media (max-width: 720px) {
+      .search-btn { width: 36px; flex: none; margin: 0; padding: 0; justify-content: center; }
+      .search-btn span, .search-btn kbd { display: none; }
+    }
+
+    /* ---------- Studio menu: grouped panel with colour tiles ---------- */
+    .nav-label { display: flex; align-items: center; gap: 10px; margin: 4px 0 10px; padding: 0 4px; font-weight: 600; color: var(--muted); }
+    .nav-label::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--grad); box-shadow: 0 0 8px var(--glow); }
+    .nav-label::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, color-mix(in srgb, var(--text) 14%, transparent), transparent); }
+    .nav {
+      gap: 2px; padding: 6px;
+      background: color-mix(in srgb, var(--surface) 42%, transparent);
+      border: 1px solid color-mix(in srgb, var(--text) 7%, transparent);
+      border-radius: calc(var(--radius) + 4px);
+      box-shadow: var(--hl), 0 10px 26px -20px rgba(0, 0, 0, 0.5);
+    }
+    .nav-group { margin: 8px 8px 4px; padding-top: 8px; border-top: 1px dashed color-mix(in srgb, var(--text) 10%, transparent); color: var(--faint); font-family: var(--mono); font-size: 0.62rem; letter-spacing: 0.14em; text-transform: uppercase; }
+    .nav-indicator { left: 6px; right: 6px; height: 42px; border-radius: calc(var(--radius-sm) + 2px); }
+    .nav-indicator::before { left: -7px; top: 11px; bottom: 11px; }
+    .nav-item { height: 42px; gap: 11px; padding: 0 8px 0 7px; border-radius: calc(var(--radius-sm) + 2px); }
+    .nav-item:hover:not(.active) { background: color-mix(in srgb, var(--text) 4%, transparent); }
+    .ni {
+      width: 28px; height: 28px; flex: none; display: grid; place-items: center; border-radius: 9px;
+      color: var(--nc); background: color-mix(in srgb, var(--nc) 14%, transparent);
+      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--nc) 18%, transparent);
+      transition: background 0.3s var(--ease), color 0.3s var(--ease), transform 0.3s var(--ease), box-shadow 0.3s var(--ease);
+    }
+    .nav-item .ni svg.icon { width: 16px; height: 16px; stroke-width: 1.8; opacity: 1; color: inherit; filter: none; }
+    .nav-item:hover .ni { transform: scale(1.08) rotate(-4deg); }
+    .nav-item.active .ni {
+      color: #fff;
+      background: linear-gradient(135deg, color-mix(in srgb, var(--nc) 78%, white), var(--nc) 55%, color-mix(in srgb, var(--nc) 70%, var(--c-idea)));
+      box-shadow: 0 6px 14px -6px var(--nc), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    }
+    .nav-item .nl { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .nav-item.active .nl { color: var(--text); }
+    @media (max-width: 720px) {
+      .nav { padding: 3px; flex-direction: row; }
+      .nav-group, .nav-label { display: none; }
+      .nav-item { height: 36px; gap: 8px; }
+      .ni { width: 26px; height: 26px; }
+    }
+
+    /* ---------- Sidebar widgets ---------- */
+    .side-spacer { flex: 1; min-height: 0; margin-top: 14px; position: relative; display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
+    .side-spacer > [hidden] { display: none; }
+    .sw-card {
+      display: block; width: 100%; padding: 11px 12px; text-align: left; font: inherit; color: var(--text); cursor: pointer;
+      background: color-mix(in srgb, var(--surface) 42%, transparent);
+      border: 1px solid color-mix(in srgb, var(--text) 7%, transparent);
+      border-radius: calc(var(--radius) + 4px);
+      box-shadow: var(--hl);
+      transition: transform 0.25s var(--ease), border-color 0.25s, box-shadow 0.25s;
+    }
+    .sw-card:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--accent) 30%, transparent); box-shadow: 0 10px 24px -14px var(--glow), var(--hl); }
+    .sw-top { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .sw-icon { width: 30px; height: 30px; flex: none; display: grid; place-items: center; border-radius: 10px; color: var(--faint); background: color-mix(in srgb, var(--text) 6%, transparent); }
+    .sw-icon svg.icon { width: 16px; height: 16px; stroke-width: 1.8; }
+    .sw-icon.lit { color: #fff; background: linear-gradient(135deg, #ffb02e, #ff5a1f 60%, #e5383b); box-shadow: 0 6px 14px -6px #ff5a1f; animation: flicker 2.4s ease-in-out infinite; }
+    @keyframes flicker { 0%, 100% { transform: scale(1) rotate(0); } 50% { transform: scale(1.06) rotate(-3deg); } }
+    .sw-icon.tinted { color: var(--tc); background: color-mix(in srgb, var(--tc) 15%, transparent); }
+    .sw-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
+    .sw-text b { font-size: 0.9rem; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sw-text span { color: var(--muted); font-size: 0.74rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sw-label { display: block; color: var(--faint); font-family: var(--mono); font-size: 0.6rem; letter-spacing: 0.14em; text-transform: uppercase; margin-bottom: 8px; }
+    .sw-week { display: flex; justify-content: space-between; margin-top: 11px; }
+    .sw-day { display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--faint); font-size: 0.6rem; font-weight: 600; }
+    .sw-day i { width: 15px; height: 15px; border-radius: 5px; background: color-mix(in srgb, var(--text) 8%, transparent); }
+    .sw-day.on i { background: linear-gradient(135deg, #ffb02e, #ff5a1f); box-shadow: 0 3px 8px -3px #ff5a1f; }
+    .sw-day.today { color: var(--text); }
+    .sw-day.today i { outline: 1.5px solid color-mix(in srgb, var(--text) 40%, transparent); outline-offset: 1.5px; }
+    .sw-bar { height: 4px; margin-top: 9px; border-radius: 99px; background: color-mix(in srgb, var(--text) 8%, transparent); overflow: hidden; }
+    .sw-bar i { display: block; height: 100%; border-radius: 99px; background: var(--tc); box-shadow: 0 0 8px -1px var(--tc); }
+    .sw-text .sw-kicker { color: var(--tc, var(--faint)); font-family: var(--mono); font-size: 0.58rem; letter-spacing: 0.1em; text-transform: uppercase; font-weight: 600; margin-bottom: 1px; }
+    .sw-tip { display: flex; align-items: flex-start; gap: 10px; }
+    .sw-tiptext { font-size: 0.78rem; line-height: 1.4; color: var(--muted); }
+    .sw-tiptext .sw-label { margin-bottom: 3px; }
+    .sw-tip:hover .sw-tiptext { color: var(--text); }
+    :root[data-motion="off"] .sw-icon.lit { animation: none; }
+    @media (max-width: 720px) { .side-spacer { display: none; } }
+
+    /* =====================================================================
+       Phone version: top bar, bottom tabs, a round + button and roomy pages
+       ===================================================================== */
+    .tabbar, .fab-new { display: none; }
+    dialog.sheet {
+      position: fixed; inset: auto 0 0 0; margin: 0 auto; width: 100%; max-width: 520px; max-height: 82vh;
+      padding: 10px 14px calc(18px + env(safe-area-inset-bottom)); border-radius: 22px 22px 0 0; border-bottom: none;
+      background: color-mix(in srgb, var(--surface) 92%, transparent);
+      -webkit-backdrop-filter: blur(24px) saturate(1.5); backdrop-filter: blur(24px) saturate(1.5);
+    }
+    dialog.sheet[open] { animation: sheetUp 0.38s var(--ease); }
+    @keyframes sheetUp { from { transform: translateY(100%); } to { transform: none; } }
+    .sheet-grip { width: 40px; height: 5px; border-radius: 99px; background: var(--border-strong); margin: 2px auto 14px; }
+    .sheet-title { font-family: var(--serif); font-size: 1.3rem; font-weight: 600; margin: 0 4px 12px; }
+    .sheet-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .sheet-btn { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 6px 12px; border: 1px solid color-mix(in srgb, var(--text) 8%, transparent); border-radius: 16px; background: color-mix(in srgb, var(--surface) 60%, transparent); color: var(--text); font: inherit; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+    .sheet-btn .ni { width: 40px; height: 40px; border-radius: 13px; }
+    .sheet-btn .ni svg.icon { width: 20px; height: 20px; }
+    .sheet-btn.active .ni { color: #fff; background: var(--nc); box-shadow: 0 6px 14px -6px var(--nc); }
+    .sheet-btn:active { transform: scale(0.96); }
+    .sheet-btn:last-child:nth-child(3n+2) { grid-column: span 2; }
+
+    @media (max-width: 720px) {
+      html { -webkit-text-size-adjust: 100%; }
+      body { overscroll-behavior-y: none; }
+      * { -webkit-tap-highlight-color: transparent; }
+
+      /* Top bar: logo, page name, search and light/dark */
+      .sidebar { position: sticky; top: 0; z-index: 40; height: auto; flex-direction: row; align-items: center; gap: 8px; overflow: visible;
+        padding: calc(8px + env(safe-area-inset-top)) 14px 8px; border-right: none; border-bottom: 1px solid color-mix(in srgb, var(--text) 8%, transparent);
+        background: color-mix(in srgb, var(--bg) 70%, transparent); }
+      :root[data-bg] .sidebar { background: color-mix(in srgb, var(--bg) 62%, transparent); }
+      .sidebar .nav, .sidebar .nav-label, .sidebar .side-spacer, .sidebar #look-open, .side-foot .made { display: none !important; }
+      .switcher { flex: 1; min-width: 0; margin: 0; }
+      .brand { padding: 4px; }
+      .brand span:not(.chev) { display: inline !important; font-size: 1.05rem; }
+      .brand .brand-mark { width: 32px; height: 32px; }
+      .search-btn { width: 38px; height: 38px; border-radius: 12px; }
+      .side-foot { margin: 0 !important; padding: 0; border: none; }
+      .theme-btn { width: 38px; height: 38px; padding: 0; justify-content: center; border-radius: 12px; }
+      .theme-btn #theme-label { display: none; }
+
+      /* Page */
+      .app { display: block; }
+      .main { padding: 18px 16px calc(120px + env(safe-area-inset-bottom)); }
+      .topbar { margin-bottom: 18px; padding-bottom: 16px; }
+      .topbar h1 { font-size: 1.85rem; }
+      .topbar p { font-size: 0.86rem; margin-top: 4px; }
+      .topbar #new-ep-btn { display: none; }
+      .card { padding: 18px 16px; border-radius: calc(var(--radius) + 4px); }
+      .card-title { font-size: 1.08rem; flex-wrap: wrap; }
+      .grid.two { grid-template-columns: 1fr; }
+      .kpis { grid-template-columns: 1fr 1fr; gap: 10px; }
+      .kpis .card, .kpis .card:first-child { padding: 14px; }
+      .kpi-value { font-size: 2rem; }
+      .kpi-icon { width: 30px; height: 30px; margin-bottom: 8px; }
+      .countdown { font-size: 2.3rem; }
+      .btn { height: 42px; }
+      .btn.sm { height: 36px; }
+      input, select, textarea { font-size: 16px; } /* stops the phone zooming in when you type */
+
+      /* Episodes list: one tidy row per episode */
+      .list-tools .search { max-width: none; flex-basis: 100%; }
+      .list-head { display: none; }
+      .ep-row { grid-template-columns: 40px minmax(0, 1fr) auto; gap: 10px; padding: 14px; }
+      .ep-row .row-go { display: none; }
+      .row-title { font-size: 1.02rem; }
+
+      /* Calendar: small cells with coloured dots, the day's list below */
+      .cal-title h2 { font-size: 1.5rem; min-width: 0; }
+      .cal-layout { grid-template-columns: 1fr; }
+      .cal-week span { padding: 8px 0; text-align: center; font-size: 0.6rem; letter-spacing: 0.04em; }
+      .cal-cell { min-height: 54px; padding: 4px 2px; }
+      .cal-day { justify-content: center; margin-bottom: 2px; }
+      .cal-day .num { min-width: 24px; height: 24px; font-size: 0.78rem; padding: 0; }
+      .cal-plus { display: none; }
+      .cal-items { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 3px; }
+      .cal-chip { width: 7px; height: 7px; padding: 0; border: none; border-radius: 50%; background: var(--tc); font-size: 0; }
+      .cal-chip > * { display: none; }
+      .cal-more { font-size: 0.6rem; padding: 0; text-align: center; width: 100%; }
+
+      /* Episode page */
+      .scene-top { grid-template-columns: auto 1fr; }
+      .scene-top > :nth-child(n+3) { grid-column: span 2; }
+      .ep-head { grid-template-columns: 64px 1fr; }
+
+      /* Panels become full-screen sheets */
+      .look { width: 100% !important; max-width: 100% !important; border-radius: 0 !important; }
+      dialog.palette { margin-top: 8vh; }
+
+      /* Idea generator: buttons share the width evenly */
+      #page-ideas .lk-seg { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; }
+      #page-ideas .lk-seg button { justify-content: center; padding: 0 6px; white-space: nowrap; font-size: 0.82rem; }
+
+      /* Script editor: the page fills the phone and the words wrap to fit */
+      .doc-top { padding: calc(6px + env(safe-area-inset-top)) 10px 0 4px; }
+      .doc-logo { width: 38px; height: 38px; }
+      .doc-ep, .doc-saved { display: none; }
+      .doc-done { height: 36px; padding: 0 16px; }
+      .doc-app input.doc-title { max-width: 100%; font-size: 17px; }
+      .doc-menubar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+      .doc-menubar::-webkit-scrollbar { display: none; }
+      .doc-toolbar { margin: 6px 10px 8px; }
+      .doc-outline, .doc-ruler { display: none !important; }
+      .doc-canvas { padding: 10px 0 60px; }
+      .doc-zoom { width: auto; zoom: 1 !important; }
+      .doc-page { width: auto; min-height: 75vh; margin: 0 10px; padding: 28px 20px; border-radius: 6px; }
+      .doc-editor { min-height: 60vh; font-size: 12pt; }
+      .doc-editor .d-title { font-size: 21pt; }
+      .doc-editor .s-dialogue { margin: 0 8%; }
+      .doc-editor .s-paren { margin: 0 18% 0 16%; }
+      .doc-editor .s-character { margin-left: 30%; }
+      .doc-find { left: 10px; right: 10px; width: auto; }
+
+      /* Touch screens: no hover lifting */
+      .char-card:hover, .gen-idea:hover, .vid:hover, .kpis .card:hover, .sw-card:hover, .add-card:hover { transform: none; }
+
+      /* Round + button for a new episode */
+      .fab-new {
+        display: grid; place-items: center; position: fixed; z-index: 45; right: 18px; bottom: calc(86px + env(safe-area-inset-bottom));
+        width: 56px; height: 56px; border: none; border-radius: 18px; cursor: pointer;
+        color: var(--on-accent); background: var(--grad);
+        box-shadow: 0 12px 26px -8px var(--glow), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+        transition: transform 0.2s var(--ease);
+      }
+      .fab-new:active { transform: scale(0.92); }
+      .fab-new svg.icon { width: 26px; height: 26px; stroke-width: 2.2; }
+      body.doc-open .fab-new, body.doc-open .tabbar { display: none; }
+
+      /* Bottom tab bar */
+      .tabbar {
+        display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; z-index: 44; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom));
+        height: 64px; padding: 6px; border-radius: 22px;
+        background: color-mix(in srgb, var(--surface) 82%, transparent);
+        -webkit-backdrop-filter: blur(22px) saturate(1.5); backdrop-filter: blur(22px) saturate(1.5);
+        border: 1px solid color-mix(in srgb, var(--text) 9%, transparent);
+        box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.55), var(--hl);
+      }
+      .tab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border: none; border-radius: 16px; background: transparent; color: var(--faint); font: inherit; font-size: 0.66rem; font-weight: 600; cursor: pointer; transition: color 0.2s, background 0.25s; }
+      .tab svg.icon { width: 22px; height: 22px; stroke-width: 1.8; transition: transform 0.3s var(--ease); }
+      .tab.active { color: var(--nc); background: color-mix(in srgb, var(--nc) 13%, transparent); }
+      .tab.active svg.icon { transform: translateY(-1px) scale(1.08); filter: drop-shadow(0 0 6px color-mix(in srgb, var(--nc) 60%, transparent)); }
+      .tab:active svg.icon { transform: scale(0.88); }
+      .tab[data-page="dashboard"] { --nc: var(--accent); }
+      .tab[data-page="episodes"] { --nc: var(--c-script); }
+      .tab[data-page="calendar"] { --nc: var(--c-storyboard); }
+      .tab[data-page="ideas"] { --nc: var(--c-animation); }
+      .tab[data-page="more"] { --nc: var(--c-idea); }
+      .toast { bottom: calc(92px + env(safe-area-inset-bottom)); }
+    }
+    .sheet-btn[data-page="progress"] { --nc: var(--c-editing); }
+    .sheet-btn[data-page="scripts"] { --nc: var(--c-idea); }
+    .sheet-btn[data-page="characters"] { --nc: var(--c-voices); }
+    .sheet-btn[data-act="customize"] { --nc: var(--c-storyboard); }
+    .sheet-btn[data-act="search"] { --nc: var(--accent); }
+
+    /* ---------- Phone: a bit smaller and tighter, still roomy to tap ---------- */
+    @media (max-width: 720px) {
+      :root { font-size: 90%; }
+      :root[data-size="small"] { font-size: 85%; }
+      :root[data-size="large"] { font-size: 98%; }
+
+      .sidebar { padding: calc(6px + env(safe-area-inset-top)) 12px 6px; gap: 6px; }
+      .brand .brand-mark { width: 28px; height: 28px; border-radius: 9px; }
+      .brand span:not(.chev) { font-size: 0.98rem; }
+      .search-btn, .theme-btn { width: 34px; height: 34px; border-radius: 11px; }
+
+      .main { padding: 14px 12px calc(100px + env(safe-area-inset-bottom)); }
+      .topbar { margin-bottom: 14px; padding-bottom: 12px; }
+      .topbar h1 { font-size: 1.6rem; }
+      .topbar p { font-size: 0.82rem; }
+
+      .card { padding: 14px 13px; margin-bottom: 12px; }
+      .card-title { font-size: 1rem; }
+      .kpis { gap: 8px; }
+      .kpis .card, .kpis .card:first-child { padding: 11px 12px; }
+      .kpi-value { font-size: 1.7rem; }
+      .kpi-icon { width: 26px; height: 26px; margin-bottom: 6px; }
+      .countdown { font-size: 2rem; }
+      .btn { height: 38px; padding: 0 14px; font-size: 0.88rem; }
+      .btn.sm { height: 32px; }
+      .ep-row { padding: 11px 12px; gap: 8px; }
+      .row-title { font-size: 0.96rem; }
+      .cal-cell { min-height: 46px; }
+      .cal-day .num { min-width: 22px; height: 22px; font-size: 0.74rem; }
+
+      .tabbar { height: 56px; left: 12px; right: 12px; bottom: calc(8px + env(safe-area-inset-bottom)); padding: 5px; border-radius: 19px; }
+      .tab { border-radius: 14px; font-size: 0.62rem; gap: 2px; }
+      .tab svg.icon { width: 20px; height: 20px; }
+      .fab-new { width: 48px; height: 48px; border-radius: 15px; right: 16px; bottom: calc(74px + env(safe-area-inset-bottom)); }
+      .fab-new svg.icon { width: 22px; height: 22px; }
+      .toast { bottom: calc(76px + env(safe-area-inset-bottom)); }
+
+      dialog.sheet { padding: 8px 12px calc(14px + env(safe-area-inset-bottom)); }
+      .sheet-title { font-size: 1.15rem; margin-bottom: 10px; }
+      .sheet-grid { gap: 8px; }
+      .sheet-btn { padding: 11px 6px 10px; gap: 6px; border-radius: 14px; font-size: 0.76rem; }
+      .sheet-btn .ni { width: 34px; height: 34px; border-radius: 11px; }
+      .sheet-btn .ni svg.icon { width: 18px; height: 18px; }
+
+      .main :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(.bare), select) { padding: 7px 11px; margin-bottom: 12px; }
+      .main textarea { padding: 8px 11px; }
+      .show-head { padding: 14px; gap: 12px; }
+      .show-head .brand-mark { width: 42px; height: 42px; border-radius: 13px; }
+      .show-head .brand-mark svg.icon { width: 21px; height: 21px; }
+      .show-name { font-size: 1.35rem; }
+      #show-tagline { font-size: 0.86rem; }
+    }
+
+    /* ---------- Dashboard greeting ---------- */
+    /* Your name: bright and bold, with a colourful swoosh underneath, so it never blends in */
+    .hi-name {
+      position: relative; display: inline-block; color: #fff;
+      text-shadow: 0 2px 14px color-mix(in srgb, var(--accent) 70%, transparent), 0 1px 0 rgba(0, 0, 0, 0.35);
+    }
+    .hi-name::after {
+      content: ""; position: absolute; left: 2%; right: -2%; bottom: 0.02em; height: 0.13em; border-radius: 99px; z-index: -1;
+      background: linear-gradient(90deg, #ffd166, #ff6fb5 45%, color-mix(in oklch, var(--accent) 60%, white));
+      box-shadow: 0 0 14px rgba(255, 111, 181, 0.55);
+      transform-origin: left center; animation: swoosh 0.9s var(--ease) 0.35s both;
+    }
+    @keyframes swoosh { from { transform: scaleX(0); } to { transform: none; } }
+    :root[data-motion="off"] .hi-name::after { animation: none; }
+    :root[data-theme="light"] .hi-name { color: #14161d; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6), 0 0 16px rgba(255, 255, 255, 0.7); }
+    :root[data-theme="light"] .hi-name::after { background: linear-gradient(90deg, #ff9f1c, #ff3d8b 45%, color-mix(in oklch, var(--accent) 80%, black)); box-shadow: 0 2px 10px rgba(255, 61, 139, 0.4); }
+    /* The time-of-day line sits on a little glass pill */
+    #page-sub.hi-sub {
+      display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; padding: 5px 12px 5px 10px; border-radius: 999px;
+      color: var(--text); font-weight: 500; text-shadow: none;
+      background: color-mix(in srgb, var(--surface) 72%, transparent);
+      border: 1px solid color-mix(in srgb, var(--text) 10%, transparent);
+      -webkit-backdrop-filter: blur(10px) saturate(1.4); backdrop-filter: blur(10px) saturate(1.4);
+      box-shadow: 0 6px 16px -10px rgba(0, 0, 0, 0.5);
+    }
+    :root[data-theme="light"] #page-sub.hi-sub { background: color-mix(in srgb, #fff 85%, transparent); }
+    #page-sub.hi-sub b { color: color-mix(in oklch, var(--accent) 75%, black); font-weight: 700; }
+    :root[data-theme="dark"] #page-sub.hi-sub b { color: color-mix(in oklch, var(--accent) 60%, white); }
+    .wave { display: inline-block; transform-origin: 70% 75%; animation: wave 2.2s ease-in-out 0.5s 2; }
+    @keyframes wave { 0%, 60%, 100% { transform: rotate(0); } 10%, 30% { transform: rotate(16deg); } 20%, 40% { transform: rotate(-8deg); } 50% { transform: rotate(10deg); } }
+    :root[data-motion="off"] .wave { animation: none; }
+
+    /* ---------- Words of motivation ---------- */
+    .boost { display: flex; align-items: center; gap: 14px; padding: 14px 16px; position: relative; overflow: hidden; }
+    .boost::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(100deg, color-mix(in srgb, #ff9f1c 14%, transparent), color-mix(in srgb, #ff3d8b 10%, transparent) 45%, transparent 80%); }
+    .boost-icon { position: relative; flex: none; width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, #ffb703, #ff3d8b); box-shadow: 0 8px 18px -8px rgba(255, 61, 139, 0.7); }
+    .boost-icon svg.icon { width: 20px; height: 20px; }
+    .boost-body { position: relative; flex: 1; min-width: 0; }
+    .boost-kicker { font-family: var(--mono); font-size: 0.64rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-bottom: 3px; }
+    .boost-text { margin: 0; font-size: 1.02rem; font-weight: 600; line-height: 1.35; color: var(--text); transition: opacity 0.28s var(--ease), transform 0.28s var(--ease), filter 0.28s; }
+    .boost-text.out { opacity: 0; transform: translateY(6px); filter: blur(3px); }
+    .boost-bar { height: 3px; margin-top: 10px; border-radius: 99px; background: color-mix(in srgb, var(--text) 8%, transparent); overflow: hidden; }
+    .boost-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #ffb703, #ff3d8b); transform-origin: left; animation: boostBar 9s linear both; }
+    @keyframes boostBar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+    .boost-next { position: relative; flex: none; width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; cursor: pointer; color: var(--muted); background: color-mix(in srgb, var(--surface-2) 70%, transparent); border: 1px solid color-mix(in srgb, var(--text) 8%, transparent); transition: color 0.2s, transform 0.3s var(--ease); }
+    .boost-next:hover { color: var(--text); transform: rotate(-12deg) scale(1.06); }
+    .boost-next:active { transform: scale(0.9); }
+    .boost-next svg.icon { width: 17px; height: 17px; }
+    :root[data-motion="off"] .boost-bar i { animation: none; transform: scaleX(1); opacity: 0.4; }
+    @media (max-width: 720px) {
+      .boost { gap: 11px; padding: 12px; }
+      .boost-icon { width: 34px; height: 34px; border-radius: 11px; }
+      .boost-text { font-size: 0.92rem; }
+      .boost-next { width: 32px; height: 32px; }
+    }
   </style>
 </head>
 <body>
@@ -1037,16 +1690,18 @@
         </button>
         <div class="switcher-menu" id="switcher-menu" role="menu"></div>
       </div>
-      <div class="nav-label">Studio</div>
+      <button class="search-btn" id="search-open" title="Search everything"><i data-icon="search"></i><span>Search</span><kbd id="search-kbd">⌘K</kbd></button>
+      <div class="nav-label"><span>Studio</span></div>
       <nav class="nav">
         <span class="nav-indicator" id="nav-indicator"></span>
-        <button class="nav-item active" data-page="dashboard"><i data-icon="grid"></i><span>Dashboard</span></button>
-        <button class="nav-item" data-page="episodes"><i data-icon="film"></i><span>Episodes</span><span class="badge" id="ep-count">0</span></button>
-        <button class="nav-item" data-page="calendar"><i data-icon="calendar"></i><span>Calendar</span><span class="badge" id="cal-count"></span></button>
-        <button class="nav-item" data-page="progress"><i data-icon="trend"></i><span>Progress</span></button>
-        <button class="nav-item" data-page="scripts"><i data-icon="doc"></i><span>Scripts</span></button>
-        <button class="nav-item" data-page="characters"><i data-icon="users"></i><span>Characters</span><span class="badge" id="char-count">0</span></button>
-        <button class="nav-item" data-page="ideas"><i data-icon="bulb"></i><span>Ideas</span><span class="badge" id="idea-count">0</span></button>
+        <button class="nav-item active" data-page="dashboard"><span class="ni"><i data-icon="grid"></i></span><span class="nl">Dashboard</span></button>
+        <button class="nav-item" data-page="episodes"><span class="ni"><i data-icon="film"></i></span><span class="nl">Episodes</span><span class="badge" id="ep-count">0</span></button>
+        <button class="nav-item" data-page="calendar"><span class="ni"><i data-icon="calendar"></i></span><span class="nl">Calendar</span><span class="badge" id="cal-count"></span></button>
+        <button class="nav-item" data-page="progress"><span class="ni"><i data-icon="trend"></i></span><span class="nl">Progress</span></button>
+        <div class="nav-group">Create</div>
+        <button class="nav-item" data-page="scripts"><span class="ni"><i data-icon="doc"></i></span><span class="nl">Scripts</span></button>
+        <button class="nav-item" data-page="characters"><span class="ni"><i data-icon="users"></i></span><span class="nl">Characters</span><span class="badge" id="char-count">0</span></button>
+        <button class="nav-item" data-page="ideas"><span class="ni"><i data-icon="bulb"></i></span><span class="nl">Ideas</span><span class="badge" id="idea-count">0</span></button>
       </nav>
       <div class="side-spacer"></div>
       <button class="side-btn" id="look-open" title="Change colours, background and fonts"><i data-icon="palette"></i><span>Customize</span></button>
@@ -1056,8 +1711,11 @@
     <main class="main">
       <header class="topbar">
         <div>
-          <h1 id="page-title">Dashboard</h1>
-          <p id="page-sub">Everything about your show, in one place.</p>
+          <span class="page-badge" id="page-badge" aria-hidden="true"></span>
+          <div>
+            <h1 id="page-title">Hello, Swoopy</h1>
+            <p id="page-sub">Everything about your show, in one place.</p>
+          </div>
         </div>
         <button class="btn primary" id="new-ep-btn"><i data-icon="plus"></i>New episode</button>
       </header>
@@ -1085,6 +1743,33 @@
       <button class="btn sm ghost" id="look-reset"><i data-icon="undo"></i>Reset look</button>
     </div>
   </aside>
+
+  <!-- Phone: bottom tabs, round + button and the More sheet -->
+  <nav class="tabbar" id="tabbar" aria-label="Pages">
+    <button class="tab active" data-page="dashboard"><i data-icon="grid"></i><span>Home</span></button>
+    <button class="tab" data-page="episodes"><i data-icon="film"></i><span>Episodes</span></button>
+    <button class="tab" data-page="calendar"><i data-icon="calendar"></i><span>Calendar</span></button>
+    <button class="tab" data-page="ideas"><i data-icon="bulb"></i><span>Ideas</span></button>
+    <button class="tab" data-page="more"><i data-icon="dots"></i><span>More</span></button>
+  </nav>
+  <button class="fab-new" id="fab-new" aria-label="New episode" title="New episode"><i data-icon="plus"></i></button>
+  <dialog class="sheet" id="more-sheet" aria-label="More">
+    <div class="sheet-grip"></div>
+    <div class="sheet-title">More</div>
+    <div class="sheet-grid">
+      <button class="sheet-btn" data-page="progress"><span class="ni"><i data-icon="trend"></i></span>Progress</button>
+      <button class="sheet-btn" data-page="scripts"><span class="ni"><i data-icon="doc"></i></span>Scripts</button>
+      <button class="sheet-btn" data-page="characters"><span class="ni"><i data-icon="users"></i></span>Characters</button>
+      <button class="sheet-btn" data-act="search"><span class="ni"><i data-icon="search"></i></span>Search</button>
+      <button class="sheet-btn" data-act="customize"><span class="ni"><i data-icon="palette"></i></span>Customize</button>
+    </div>
+  </dialog>
+
+  <dialog class="palette" id="palette" aria-label="Search">
+    <div class="pal-top"><i data-icon="search"></i><input id="pal-input" placeholder="Search pages, episodes, characters or actions..." autocomplete="off" spellcheck="false"></div>
+    <div class="pal-list" id="pal-list"></div>
+    <div class="pal-foot"><span><kbd>↑</kbd><kbd>↓</kbd>move</span><span><kbd>Enter</kbd>open</span><span><kbd>Esc</kbd>close</span></div>
+  </dialog>
 
   <dialog id="char-dialog">
     <h3 id="char-dialog-title">New character</h3>
@@ -1302,7 +1987,8 @@
       trend: '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
       flame: '<path d="M12 21c-4 0-7-2.7-7-6.4 0-3 1.9-5 3.6-6.6.1 1.9 1.1 3 2.3 3.4C11 8 12.2 5.2 15 3c-.1 4 4 6.1 4 11.6 0 3.7-3 6.4-7 6.4z"/>',
       trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M9 21h6M10 17h4"/>',
-      search: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>'
+      search: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
+      dots: '<circle cx="5.5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18.5" cy="12" r="1.6"/>'
     };
     function icon(name) { return `<svg class="icon" viewBox="0 0 24 24">${icons[name] || ""}</svg>`; }
     function paintIcons(root = document) {
@@ -1316,7 +2002,6 @@
     // ---------- Website switcher ----------
     // Every website is listed here. Add a new one and it shows up in the menu.
     const websites = [
-      { name: "Hooked", folder: "Hooked", desc: "Hooks for creators", icon: "hook", colours: ["#8b7cff", "#c04dff"] },
       { name: "ShowPlanner", folder: "ShowPlanner", desc: "Plan your animated show", icon: "film", colours: ["#ff5a1f", "#ff5a1f"] }
     ];
 
@@ -1420,6 +2105,7 @@
           ind._top = to;
           const c = getComputedStyle(active).getPropertyValue("--nc").trim();
           ind.style.background = c ? `color-mix(in srgb, ${c} 12%, transparent)` : "";
+          if (c) ind.style.setProperty("--ic", c);
         }
       };
     })();
@@ -1538,7 +2224,7 @@
     const KEY = "showplanner-data";
     let memoryCopy = null;
     function blankState() {
-      return { show: { name: "My Animated Show", tagline: "A new animated series on YouTube" }, episodes: [], characters: [], ideas: [] };
+      return { show: { name: "My Animated Show", tagline: "A new animated series on YouTube" }, episodes: [], characters: [], ideas: [], inspo: [] };
     }
     function loadState() {
       try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) return s; } catch { /* not allowed here */ }
@@ -1565,6 +2251,11 @@
       const t7 = ymd(week);
       const soon = calItems().filter((i) => !i.done && i.date >= t0 && i.date <= t7).length;
       $("cal-count").textContent = soon || "";
+      // Refresh the sidebar widgets once per frame
+      if (window.sideReady && !updateBadges.queued) {
+        updateBadges.queued = true;
+        requestAnimationFrame(() => { updateBadges.queued = false; renderSideWidgets(); });
+      }
     }
 
     // ---------- Production stages and checklist ----------
@@ -1621,6 +2312,74 @@
     }
 
     // ---------- Dashboard ----------
+    // ---------- Words of motivation: a new one every few seconds ----------
+    const boosts = [
+      "Every big show started as one tiny idea. Yours too.",
+      "Done is better than perfect. Upload it, then make the next one better.",
+      "Your first episode won't be your best. That's the whole point.",
+      "One scene a day is a whole episode by next week.",
+      "The pros were noobs once. Keep going, {name}.",
+      "Nobody else can make your show. Only you can.",
+      "Bad first drafts are how great episodes are born.",
+      "Small steps still move you forward.",
+      "Your future fans are waiting for this episode.",
+      "Stuck? Just make the next 10 seconds. Then the next 10.",
+      "Every view starts with you pressing upload.",
+      "Don't wait to feel ready. Start, and the motivation shows up.",
+      "Compare yourself to last week's you, not to huge YouTubers.",
+      "Practice is just levelling up in real life.",
+      "1% better each episode adds up to a LOT.",
+      "Resting is part of the plan. Come back stronger.",
+      "Your ideas are worth finishing, {name}.",
+      "Every big channel had 0 subscribers once.",
+      "Mistakes are just bloopers for later.",
+      "Today's work is tomorrow's highlight reel.",
+      "If it makes you laugh, it'll make someone else laugh too.",
+      "You don't need a perfect plan. You need the next step.",
+      "Finish one thing today. Future {name} will thank you.",
+      "Great stories are rewritten, not written. Keep editing.",
+      "You're already doing what most people only talk about."
+    ];
+    const BOOST_MS = 9000;
+    let boostAt = Math.floor(Math.random() * boosts.length), boostTimer = null;
+    const boostText = (i) => boosts[i].replace(/\{name\}/g, myName);
+
+    function boostCard() {
+      const card = make(`
+        <div class="card boost" aria-live="polite">
+          <div class="boost-icon">${icon("flame")}</div>
+          <div class="boost-body">
+            <div class="boost-kicker">Words of motivation</div>
+            <p class="boost-text" id="boost-text">${escapeHtml(boostText(boostAt))}</p>
+            <div class="boost-bar"><i id="boost-bar"></i></div>
+          </div>
+          <button class="boost-next" id="boost-next" title="Another one" aria-label="Show another one">${icon("dice")}</button>
+        </div>`, 1);
+      card.querySelector("#boost-next").onclick = () => nextBoost(true);
+      return card;
+    }
+    function nextBoost(byHand) {
+      const el = $("boost-text");
+      if (!el) { clearInterval(boostTimer); boostTimer = null; return; }
+      let n = boostAt;
+      while (n === boostAt) n = Math.floor(Math.random() * boosts.length);
+      boostAt = n;
+      el.classList.add("out");
+      setTimeout(() => { el.textContent = boostText(boostAt); el.classList.remove("out"); }, motion.reduced ? 0 : 280);
+      restartBoostBar();
+      if (byHand) startBoosts();
+    }
+    function restartBoostBar() {
+      const bar = $("boost-bar");
+      if (!bar) return;
+      bar.style.animation = "none"; void bar.offsetWidth; bar.style.animation = "";
+    }
+    function startBoosts() {
+      clearInterval(boostTimer);
+      restartBoostBar();
+      boostTimer = setInterval(() => { if (!document.hidden) nextBoost(); }, BOOST_MS);
+    }
+
     function renderDashboard() {
       const page = $("page-dashboard");
       page.innerHTML = "";
@@ -1628,6 +2387,7 @@
 
       const head = make(`
         <div class="card show-head">
+          ${sparkles()}
           <div class="brand-mark">${icon("film")}</div>
           <div style="flex:1;min-width:0">
             <input class="bare show-name" id="show-name" aria-label="Show name">
@@ -1635,10 +2395,13 @@
           </div>
         </div>`, 0);
       page.appendChild(head);
+      heroTilt(head);
       $("show-name").value = state.show.name;
       $("show-tag").value = state.show.tagline;
       $("show-name").oninput = (e) => { state.show.name = e.target.value; save(); };
       $("show-tag").oninput = (e) => { state.show.tagline = e.target.value; save(); };
+      page.appendChild(boostCard());
+      startBoosts();
 
       if (!eps.length && !state.characters.length) {
         const start = make(`
@@ -1903,7 +2666,6 @@
             <div><label class="field" for="yt-tags">Tags <span class="hint">Separate with commas</span></label><input id="yt-tags" placeholder="animation, cartoon, funny"></div>
             <div><label class="field" for="yt-thumb">Thumbnail idea</label><input id="yt-thumb" placeholder="e.g. Bolt mid-sneeze, city exploding behind him"></div>
           </div>
-          <button class="btn" id="to-hooked">${icon("hook")}Make a hook for this in Hooked</button>
         </div>`, 4));
       const countTitle = () => {
         const n = (ep.yt.title || "").length;
@@ -1915,10 +2677,6 @@
       bind($("yt-tags"), ep.yt, "tags");
       bind($("yt-thumb"), ep.yt, "thumbnail");
       countTitle();
-      $("to-hooked").onclick = () => {
-        const topic = ep.title && ep.title !== "Untitled episode" ? ep.title : ep.logline;
-        goToSite("Hooked", topic ? "?topic=" + encodeURIComponent(topic) : "");
-      };
 
       // Notes and delete
       page.appendChild(make(`
@@ -2427,6 +3185,8 @@
     function logActivity(type, text, extra = {}) {
       state.activity = state.activity || [];
       state.activity.push({ t: Date.now(), type, text, ...extra });
+      const party = { task: "small", idea: "small", character: "small", episode: "small", upload: "big" }[type];
+      if (party) celebrate(party);
       if (state.activity.length > 3000) state.activity.splice(0, state.activity.length - 3000);
     }
     // Un-ticking something today takes it back off your record
@@ -2939,14 +3699,14 @@
           const b = document.createElement("button");
           b.className = "grad" + (bg.preset === name ? " on" : "");
           b.innerHTML = `<i style="--g:${gradCss(cols)}"></i>${name}`;
-          b.onclick = () => setBg({ preset: name, colors: cols });
+          b.onclick = () => setBg({ preset: name, colors: cols, strength: 100 });
           grid.appendChild(b);
         });
         const mine = document.createElement("button");
         const ownCols = bg.preset === "Mine" ? bg.colors : ["#ff5a1f", "#7b61ff", "#00a6c7"];
         mine.className = "grad own" + (bg.preset === "Mine" ? " on" : "");
         mine.innerHTML = `<i style="--g:${gradCss(ownCols)}">${bg.preset === "Mine" ? "" : icon("plus")}</i>Your own`;
-        mine.onclick = () => setBg({ preset: "Mine", colors: ownCols });
+        mine.onclick = () => setBg({ preset: "Mine", colors: ownCols, strength: 100 });
         grid.appendChild(mine);
         g.appendChild(grid);
         if (bg.preset === "Mine") {
@@ -2958,7 +3718,7 @@
             box.className = "gcol";
             box.style.setProperty("--sw", c);
             box.title = "Change this colour";
-            const set = (v, redraw) => { const cols = [...look.bg.colors]; cols[i] = v; box.style.setProperty("--sw", v); setBg({ colors: cols }, redraw); };
+            const set = (v, redraw) => { const cols = [...look.bg.colors]; cols[i] = v; box.style.setProperty("--sw", v); setBg({ colors: cols, strength: 100 }, redraw); };
             box.appendChild(colourPicker(c, (v) => set(v, false), (v) => set(v, true)));
             row.appendChild(box);
           });
@@ -2984,23 +3744,24 @@
           b.className = "sw" + (on ? " on" : "");
           b.style.setProperty("--sw", hex);
           b.title = name;
-          b.onclick = () => setBg({ color: hex });
+          b.onclick = () => setBg({ color: hex, strength: 100 });
           row.appendChild(b);
         });
         const own2 = document.createElement("label");
         own2.className = "sw custom" + (match ? "" : " on");
         own2.title = "Pick any colour";
-        own2.appendChild(colourPicker(bg.color || "#7dd3fc", (v) => setBg({ color: v }, false), (v) => setBg({ color: v })));
+        own2.appendChild(colourPicker(bg.color || "#7dd3fc", (v) => setBg({ color: v, strength: 100 }, false), (v) => setBg({ color: v, strength: 100 })));
         row.appendChild(own2);
         g.appendChild(row);
       }
       if (kind !== "plain") {
         const r = document.createElement("label");
         r.className = "lk-range";
-        r.innerHTML = `Strength <input type="range" min="8" max="64" step="1" value="${bg.strength || 30}"><output>${bg.strength || 30}%</output>`;
+        r.innerHTML = `Strength <input type="range" min="8" max="100" step="1" value="${bg.strength || 30}"><output>${bg.strength || 30}%</output>`;
         const inp = r.querySelector("input"), out = r.querySelector("output");
         inp.oninput = () => { out.textContent = inp.value + "%"; setBg({ strength: Number(inp.value) }, false); };
         g.appendChild(r);
+        g.insertAdjacentHTML("beforeend", `<p class="lk-hint">100% shows your exact colours. Slide down to make them softer.</p>`);
       }
       body.appendChild(g);
 
@@ -3066,90 +3827,451 @@
       setTimeout(() => motion.slideNav(true), 520);
     }
 
-    // ---------- Ideas and story sparks ----------
-    const places = ["a floating city", "a haunted school", "the bottom of the ocean", "a tiny village on the moon", "a giant's kitchen", "a video game world", "a desert full of robots", "a candy factory", "a museum at night", "a volcano theme park"];
-    const problems = ["accidentally swaps bodies with {B}", "has to babysit {B}'s pet dragon", "gets stuck in a time loop with {B}", "must win a race against {B}", "finds a secret door with {B}", "gets blamed for something {B} did", "has to keep a huge secret from {B}", "has one day to teach {B} how to be brave", "loses a bet to {B}", "has to rescue {B} from a mistake"];
-    const twists = ["But it was all part of a bigger plan.", "But the villain is secretly trying to help.", "But nobody else can see what's happening.", "But they only have 24 hours.", "But the narrator keeps getting the story wrong.", "But it might all be a dream.", "But the real problem is much bigger.", "But they have to do it without talking."];
-    const extras = ["a nervous robot", "a grumpy cat", "a tiny wizard", "a lost alien", "a talking sandwich", "a retired superhero"];
-    let spark = "";
+    // ---------- Ideas: videos you like + idea generator ----------
+    // Story types, and words in a video's title that point to each one
+    const vibes = {
+      funny: { name: "Funny", colour: "var(--c-animation)", words: ["funny", "comedy", "prank", "fail", "lol", "meme", "skit", "troll", "trolling", "noob", "lag", "admin", "admin abuse", "hilarious", "roast", "parody", "dumb"] },
+      scary: { name: "Scary", colour: "var(--bad)", words: ["horror", "scary", "creepy", "haunted", "ghost", "3am", "3 am", "nightmare", "backrooms", "monster", "doors", "piggy", "guest 666", "forsaken", "spooky", "don't play", "never play", "cursed"] },
+      action: { name: "Action", colour: "var(--c-script)", words: ["fight", "battle", "battlegrounds", "pvp", "war", "chase", "boss", "bedwars", "blox fruits", "jailbreak", "heist", "combo", "raid", "sword", "rivals", "arsenal"] },
+      mystery: { name: "Mystery", colour: "var(--c-idea)", words: ["mystery", "secret", "solve", "detective", "clue", "hidden", "unsolved", "who", "murder", "mm2", "missing", "hacked", "hacker", "truth", "found"] },
+      wholesome: { name: "Drama", colour: "var(--c-voices)", words: ["sad", "story", "emotional", "bully", "bullied", "rich", "poor", "adopted", "family", "friend", "best friend", "love", "crush", "lonely", "bacon", "glow up", "rich vs poor", "quit"] },
+      adventure: { name: "Adventure", colour: "var(--c-uploaded)", words: ["adventure", "quest", "explore", "journey", "island", "lost", "treasure", "survive", "survival", "99 nights", "forest", "deleted", "portal", "world"] },
+      challenge: { name: "Challenge", colour: "var(--c-editing)", words: ["challenge", "24 hours", "24 hrs", "last to", "100 days", " vs ", "vs.", "hide and seek", "escape", "$", "1v1", "tower of hell", "obby", "speedrun", "beat", "or get"] },
+      weird: { name: "Weird", colour: "var(--c-storyboard)", words: ["weird", "random", "strange", "brainrot", "skibidi", "glitch", "glitched", "bug", "npc", "update", "what if", "crazy", "insane"] }
+    };
 
-    function newSpark() {
-      const names = state.characters.map((c) => c.name);
-      const pool = names.length >= 2 ? names : [...names, ...extras];
-      const a = pick(pool);
-      const b = pick(pool.filter((x) => x !== a));
-      spark = `${a} ${pick(problems).replace("{B}", b)} in ${pick(places)}. ${pick(twists)}`;
-      return spark.charAt(0).toUpperCase() + spark.slice(1);
+    // Roblox games a video might be about. If a title names one, ideas use it.
+    const robloxGames = [
+      ["Brookhaven", ["brookhaven"]], ["Doors", ["doors"]], ["Blox Fruits", ["blox fruits", "blox fruit"]], ["Bedwars", ["bedwars", "bed wars"]],
+      ["Adopt Me", ["adopt me"]], ["Jailbreak", ["jailbreak"]], ["Tower of Hell", ["tower of hell", "toh"]], ["Piggy", ["piggy"]],
+      ["Murder Mystery 2", ["murder mystery", "mm2"]], ["Grow a Garden", ["grow a garden"]], ["Dress to Impress", ["dress to impress", "dti"]],
+      ["99 Nights in the Forest", ["99 nights"]], ["Steal a Brainrot", ["steal a brainrot"]], ["Natural Disaster Survival", ["natural disaster"]],
+      ["Bloxburg", ["bloxburg"]], ["Arsenal", ["arsenal"]], ["Pet Simulator", ["pet simulator", "pet sim"]], ["The Strongest Battlegrounds", ["strongest battlegrounds", "tsb"]],
+      ["Evade", ["evade"]], ["Rivals", ["rivals"]], ["Forsaken", ["forsaken"]], ["Fisch", ["fisch"]]
+    ];
+    const defaultGames = ["Brookhaven", "an obby", "a tycoon", "Natural Disaster Survival", "an old 2016 game"];
+
+    // Hand-written Roblox stories. {A} is the main character, {B} the friend or rival, {G} a game.
+    // [type, tags, title, logline, hook, middle, twist, ending]
+    const storyBank = [
+      ["funny", ["lag", "obby", "noob"], "Lag Spike", "{A} finally reaches the last stage of the hardest obby, and the server starts lagging.", "{A} jumps the final gap... and freezes in mid-air. \"No. No no no.\"", "Every time {A} moves, they rubber-band back to stage 1, while {B} keeps winning by accident.", "The lag is {B}'s fault. They're downloading 400 games on the same Wi-Fi.", "{A} unplugs the router, wins, and the screen says \"Disconnected (Error 277)\"."],
+      ["funny", ["admin", "admin abuse", "commands"], "Free Admin", "{A} gets admin commands for one day and only uses them for dumb stuff.", "{A} types \":fly me\" and launches into the sky. They can't stop.", "{A} turns the whole server into giant chickens while {B} begs for one useful thing.", "The real owner of the game joins.", "{A} panics, types \":kick me\" by mistake, and kicks themselves."],
+      ["funny", ["noob", "pro", "carry"], "Noob Carries the Pro", "The best player in the server has to team up with the worst noob to win.", "{B} has 10,000 wins. {A} has zero and is wearing a bucket on their head.", "{A} falls off every map, but somehow lands on every secret.", "{A} was a pro on an alt account the whole time.", "{B} makes a noob alt to see what it feels like, and gets roasted in 3 seconds."],
+      ["funny", ["brookhaven", "job", "pizza", "roleplay"], "Worst Job in Brookhaven", "{A} gets a job at the Brookhaven pizza place and ruins everyone's day.", "\"Welcome, can I take your... oh no. The oven is on fire.\"", "{A} delivers pizzas by crashing a car into every house on the street.", "The boss loves the chaos and gives {A} a promotion.", "{A} is now the manager. Rule number one: no ovens."],
+      ["funny", ["robux", "scam", "free robux", "trade"], "The Free Robux Guy", "A player promising free Robux tricks everyone in the server, except {A}.", "\"FREE ROBUX!! JUST TELL ME YOUR PASSWORD!!\" {A}: \"...ok.\"", "{A} hands over a fake account full of rocks. The scammer keeps trying to sell the rocks.", "The rocks turn into a meme, and now everyone wants one.", "{A} buys every rock back for 1 Robux each and becomes a rock millionaire."],
+      ["funny", ["dress to impress", "dti", "fashion", "runway"], "Runway Disaster", "In Dress to Impress, the theme is Royalty, and {A} has 10 seconds to get ready.", "Timer: 0:05. {A} is wearing a traffic cone and one boot.", "{A} walks the runway like it's on purpose, posing like a superstar.", "Everyone gives 5 stars because they think it's art.", "The next theme is \"Traffic\"... and {A} already used the cone."],
+      ["funny", ["grow a garden", "garden", "seed", "rare"], "The Golden Seed", "{A} grows one ultra-rare plant, and the whole server wants it.", "A golden sprout pops out of the dirt. The entire server turns around at the same time.", "{A} and {B} guard it all night while players try silly disguises to steal it.", "It turns out to be the slowest plant in the game. It takes 400 hours to grow.", "Last shot: {A} is still waiting. Now with a long grey beard."],
+      ["scary", ["3am", "3 am", "empty server", "never play"], "Don't Play at 3 AM", "{A} joins an empty server at 3 AM and finds one other player who never moves.", "Server: 1 player. Name: \"?????\".", "Every time {A} looks away, ????? is a little closer. Messages appear in chat that {A} never typed.", "????? is {A}'s own old account, the one they deleted years ago.", "{A} logs off. Their phone buzzes: \"Friend request from ?????\"."],
+      ["scary", ["guest 666", "guest", "legend", "hacker"], "Don't Say His Name", "{B} keeps talking about a guest who deletes accounts. {A} thinks it's fake.", "\"Don't say his name three times.\" {A}: \"Guest 666, Guest 666, Guest—\"", "One by one, {A}'s friends vanish from their friends list.", "The Guest is scared too. Something else is deleting accounts, and he's hiding from it.", "{A} and the Guest team up. Last shot: the Roblox logo glitches."],
+      ["scary", ["doors", "door", "rooms", "hotel"], "Door 101", "{A} and {B} reach the final door, but there's a door 101 that shouldn't exist.", "The lights flicker. A number appears on the door: 101.", "Every room after 100 is a copy of one they already survived, but something is wrong in each.", "The real {B} got lost at door 50. The {B} next to {A} is a fake.", "The real {B} knocks from the other side: \"Why did you leave me?\""],
+      ["scary", ["obby", "abandoned", "old", "2014", "empty"], "The Abandoned Obby", "An obby that hasn't been updated since 2014 still has one player online.", "Last updated: 2014. Players: 1. {A} presses Play.", "The checkpoints have messages from someone who has been stuck for years.", "The stuck player is a bot the creator left to keep the game \"alive\". It's lonely.", "{A} beats the obby so the bot can finally see the ending. It types: \"thank you\"."],
+      ["scary", ["piggy", "infected", "traitor"], "Who Is the Piggy?", "One of the friends is secretly the Piggy, and they're acting totally normal.", "The round starts. Six players. One of them is already holding a bat.", "{A} notices {B} knows where every key is hidden.", "{B} isn't the Piggy. They built the map and hid a secret ending.", "The real Piggy was the friendly NPC who handed them the first key."],
+      ["action", ["battlegrounds", "combo", "pvp", "fight", "tsb"], "One Combo", "{A} is the weakest player in a battlegrounds server, until they learn one combo.", "{A} gets one-shot in 0.3 seconds. Again. And again.", "{B} trains {A} in an empty server all night until their hands hurt.", "The combo only works when you're about to lose.", "{A} lets the top player drop them to 1 HP, then wins with the comeback."],
+      ["action", ["jailbreak", "heist", "rob", "bank", "cops"], "The Heist", "{A} and {B} plan the perfect heist, but they've only played the game for one day.", "\"Step one: rob the bank. Step two: ...we didn't make a step two.\"", "Everything goes wrong. Their getaway car is a bicycle.", "The cop chasing them is {A}'s little sibling.", "They get caught, and jail turns out to be more fun than the heist."],
+      ["action", ["bedwars", "bed", "defend", "team"], "The Last Bed", "{A}'s team has one bed left, and the whole server is coming for it.", "\"Your bed has been destroyed.\" \"WAIT. NOT THAT BED.\"", "{A} builds the weirdest defence ever out of wool, ladders and panic.", "{B} switches teams halfway through.", "{A} wins alone, and {B} has to watch from the spectator box."],
+      ["action", ["blox fruits", "fruit", "raid", "boss"], "The Useless Fruit", "{A} saves up for months for a legendary fruit and eats the wrong one by accident.", "{A} takes one bite... and the whole server starts laughing.", "Everyone calls it useless, so {A} trains with it anyway, every single day.", "The \"useless\" power is the only thing that can beat the raid boss.", "Now everyone wants that fruit, and the price goes up 10 times."],
+      ["action", ["natural disaster", "tornado", "survive", "disaster"], "Every Disaster at Once", "A glitch makes every natural disaster happen at the same time.", "\"Disaster: Tornado.\" \"Disaster: Flood.\" \"Disaster: Meteor.\" \"Disaster: ALL.\"", "{A} and {B} jump from roof to roof while the map falls apart.", "The safest place is inside the volcano.", "They survive, and the server shuts down from too much chaos."],
+      ["mystery", ["murder mystery", "mm2", "sheriff", "murderer"], "Sheriff's Last Bullet", "{A} is the sheriff, has one bullet, and the only clue is a sound.", "Lights out. One knife sound. Someone is gone.", "{A} questions everyone. They all have alibis, except {B}, who is way too calm.", "{B} is innocent. They were just AFK eating cereal.", "{A} shoots the wrong person. \"GG.\" Round over."],
+      ["mystery", ["secret", "room", "hidden", "wall", "found"], "The Secret Room in {G}", "{A} finds a wall in {G} that you can walk right through.", "{A} walks into a wall... and keeps walking.", "Behind it is an old computer with a message: \"Find the other 4 keys.\"", "The keys are hidden in places {A} walks past every single day.", "The last key opens a door with a note: \"You found it. Now you're the dev.\""],
+      ["mystery", ["hacked", "hacker", "account"], "Who Hacked {B}?", "{B}'s account gets hacked and starts saying embarrassing things. {A} hunts the hacker.", "{B}'s account in chat: \"I love school and broccoli.\" {B}: \"THAT'S NOT ME.\"", "The clues: the hacker only plays at 4 PM, uses the same emoji, and knows {B}'s secrets.", "It's {B}'s little brother, who \"borrowed\" the account.", "The little brother gets grounded. In Roblox too."],
+      ["mystery", ["builder", "missing", "map", "creator"], "The Missing Builder", "A famous builder disappears and leaves behind a game that isn't finished.", "The game's last message: \"Don't finish my game.\"", "{A} and {B} follow clues hidden inside the building blocks.", "The builder isn't missing. They were stuck on one hard part and too embarrassed to ask for help.", "{A} helps finish it, and their name goes in the game's credits."],
+      ["wholesome", ["rich", "poor", "rich vs poor", "brookhaven", "money"], "Rich vs Poor", "The poorest player in Brookhaven and the richest one swap lives for a day.", "{B} throws money around like confetti. {A} lives in a cardboard box.", "{B} learns being poor is hard. {A} learns being rich is lonely.", "{B} bought all their friends. Nobody actually likes them.", "They split everything 50/50 and build houses next to each other."],
+      ["wholesome", ["bully", "bullied", "bacon", "builder", "studio"], "The Bacon Nobody Liked", "Everyone bullies {A} for being a bacon hair, until {A} builds something amazing.", "\"Ew, a bacon hair. Leave the server.\"", "{A} teaches themselves Roblox Studio, alone, every night.", "The bully {B} plays {A}'s game and loves it, without knowing who made it.", "{B} finds out, says sorry, and {A} makes them the first tester of the next game."],
+      ["wholesome", ["adopted", "adopt", "family", "brookhaven", "adopt me"], "Adopted", "{A} gets adopted in a roleplay game and finally has a family to play with.", "\"Who wants to be adopted?\" Nobody picks {A}... until {B} does.", "{A} and {B}'s family play together every day after school.", "{B} is moving away and won't have a computer anymore.", "On the last day, they take a family photo in the game. Years later, {A} finds it."],
+      ["wholesome", ["friend", "best friend", "quit", "offline", "miss"], "Last Online: 3 Months Ago", "{A}'s best friend stops logging in, with no goodbye.", "{B}'s profile: \"Last online: 3 months ago.\"", "{A} plays all their old games alone, remembering the funny moments.", "{B} has been watching {A}'s YouTube videos the whole time.", "A friend request pops up: \"Miss you. Wanna play?\""],
+      ["wholesome", ["glow up", "poor", "rich", "tycoon", "money"], "Bacon to Billionaire", "{A} goes from zero money to the richest player in the server with one smart idea.", "Balance: 0. {A} has one lemon.", "{A} sells lemonade, then lemonade stands, then a whole lemonade empire.", "{B} copies everything and is about to win.", "{A} buys the lemon farm. Now {B} has to buy lemons from {A}."],
+      ["adventure", ["99 nights", "forest", "survive", "camp", "monster"], "99 Nights", "{A} and {B} have to survive 99 nights in a forest with a monster.", "Night 1. The campfire is tiny. Something is breathing outside the light.", "They build the camp bigger every night and rescue lost kids from the woods.", "The monster only attacks when they argue.", "Night 99: they finally hug it out, and the sun rises."],
+      ["adventure", ["deleted", "teleport", "portal", "old games"], "Wrong Teleport", "{A} steps on a teleport pad and lands in a game that was deleted.", "\"Teleporting...\" The screen goes grey.", "Every deleted game is a level: an old obby, a broken tycoon, a world with no textures.", "{B} is the last NPC left, and can only escape with {A}'s help.", "They find the exit, and every deleted game comes back online."],
+      ["adventure", ["island", "ocean", "server", "shutdown", "raft"], "Server Shutdown", "The server starts shutting down while {A} and {B} are on a raft in the middle of the ocean.", "\"Server shutting down in 60 seconds.\" Nothing but water in every direction.", "They find an island that isn't on any map.", "The island is the developer's secret test place.", "The dev joins and gives them a badge: \"You weren't supposed to be here.\""],
+      ["adventure", ["obby", "stages", "longest", "10000"], "10,000 Stages", "{A} and {B} promise to beat an obby with 10,000 stages, together.", "Stage 1 of 10,000. \"How hard can it be?\"", "Months pass in a montage. School, holidays, birthdays, all inside the obby.", "Stage 10,000 is exactly the same as stage 1.", "They look at each other, laugh, and start again."],
+      ["challenge", ["last to", "circle", "leave", "wins"], "Last to Leave the Circle", "The last player to leave the circle wins 1 million Robux.", "The circle is 3 studs wide. There are 20 players in it.", "Players get tricked out one by one: fake pizza, fake parents calling, a fake fire alarm.", "{B} is only pretending to be AFK.", "{A} wins... and the prize is 1 million Robux in a game that doesn't exist."],
+      ["challenge", ["hide and seek", "hide", "seek"], "Hide and Seek: Extreme", "{A} hides so well that everyone forgets about them.", "\"Ready or not, here I c—\" {A} is inside a vending machine.", "Hours pass. The others start a brand new round without {A}.", "{A} gets found by players from a totally different server.", "{A} officially wins hide and seek against the entire internet."],
+      ["challenge", ["tower of hell", "toh", "or get", "one try"], "One Fall and It's Gone", "{A} has one try at Tower of Hell. If they fall, {B} deletes their favourite item.", "\"One fall and your best item is gone forever.\"", "{A} gets to the top floor with 4 seconds left on the timer.", "The tower resets right as {A} makes the final jump.", "{A} wins the brand new tower in one perfect jump."],
+      ["challenge", ["24 hours", "24 hrs", "stay"], "24 Hours in {G}", "{A} has to stay in {G} for 24 hours without logging off.", "Hour 0: \"Easy.\" Hour 3: \"I'm so bored.\"", "Night falls. The server empties. Strange players start joining.", "The last player is a developer testing a secret event.", "Hour 24: {A} is the only one who saw it, and nobody believes them."],
+      ["challenge", ["noob vs pro", "hacker", "vs", "pro"], "Noob vs Pro vs Hacker", "Three players try the same challenge in {G}.", "Noob: falls off instantly. Pro: speedruns it. Hacker: deletes the challenge.", "Each round gets harder, and the hacker keeps cheating.", "The noob is the only one the game can't predict.", "The noob wins, and the hacker gets banned live on screen."],
+      ["weird", ["brainrot", "steal a brainrot", "skibidi"], "Brainrot Invasion", "{A} accidentally spawns 1,000 brainrot characters into the server.", "{A} presses one button. Something starts singing. Then 1,000 things start singing.", "{A} and {B} try to catch them all before the admin sees.", "The admin loves them.", "The server becomes a brainrot zoo, and {A} sells tickets."],
+      ["weird", ["glitch", "glitched", "avatar", "big head"], "Big Head Glitch", "{A}'s avatar glitches, and now their head is the size of a house.", "{A} spawns. Their head blocks out the sun.", "{A} can't fit through any door, but rolls down hills super fast.", "The glitch spreads to everyone who touches {A}.", "The whole server turns into giant heads and has a race."],
+      ["weird", ["npc", "shop", "stuck"], "I Became an NPC", "{A} wakes up as a shop NPC and can only say one line.", "\"Welcome to the shop!\" ({A}, inside: \"WHY CAN'T I SAY ANYTHING ELSE?\")", "{A} tries to tell {B} the truth using only \"Welcome to the shop!\"", "Every NPC in the game is a player who got stuck the same way.", "They all yell \"WELCOME TO THE SHOP!\" so loud the game crashes, and everyone is free."],
+      ["weird", ["update", "patch", "cars", "new update"], "The Worst Update Ever", "A new update turns every car in {G} into a shopping cart.", "Patch notes: \"Cars are now carts. Have fun!\"", "{A} enters the big race in a shopping cart.", "The carts are faster than the cars ever were.", "The devs change it back, and the whole server protests."]
+    ];
+
+    // Whole new series ideas. [type, title, pitch, world, episode 1 title, episode 1 story]
+    const seriesBank = [
+      ["funny", "Bacon Hair Diaries", "A brand-new bacon hair tries to become famous on Roblox, one embarrassing day at a time.", "Every episode is a different game.", "Day One", "{A} spawns, gets roasted in 5 seconds, and decides to become the best player ever."],
+      ["scary", "Server 404", "A group of friends gets stuck in a server that isn't on any list. Every episode, a new rule appears.", "One strange server that changes every night.", "Nobody Can Leave", "{A} presses Leave, and nothing happens. Then the first rule appears in chat."],
+      ["wholesome", "Brookhaven High", "Drama at a roleplay school: rivals, secrets and the new kid who changes everything.", "A school in Brookhaven.", "The New Kid", "{A} shows up on the first day with no friends and sits next to {B}, the most popular kid."],
+      ["funny", "Noob Academy", "A school that turns the worst players into pros. {A} is the worst student they've ever had.", "A training school floating above an obby.", "Entrance Exam", "{A} falls off the spawn before the exam even starts."],
+      ["action", "The Admins", "Two kids get admin powers and have to secretly protect the game from hackers.", "A huge game with a hacker problem.", "With Great Power...", "{A} and {B} get admin by accident. The first thing they do is turn themselves into giants."],
+      ["scary", "After Dark", "A horror series where every episode is a scary story told by players at 3 AM.", "A campfire in an empty server.", "The Player Who Never Moves", "{A} tells the story of a player who stood still for 3 years."],
+      ["challenge", "Obby Kings", "Two rivals build obbies to win the biggest building contest on Roblox.", "Roblox Studio and the contest stage.", "The First Stage", "{A} and {B} each have one hour to build the hardest first stage ever."],
+      ["mystery", "Tycoon Wars", "Two neighbours build tycoons side by side, and someone keeps stealing from both of them.", "Two tycoons, one fence, a lot of suspicion.", "The Wall", "{A} builds a wall overnight. In the morning, half of it is gone."]
+    ];
+    const robloxNames = ["Lily", "Kai", "Zoe", "Max", "Mia", "Leo", "Ava", "Jay", "Sam", "Nico", "Ruby", "Eli"];
+    const robloxKinds = ["a brand-new bacon hair", "a sweaty pro", "a rich Brookhaven kid", "a noob in a bucket hat", "a quiet builder", "a troll with admin", "a hacker trying to be good", "a shy player who never talks in chat"];
+    const formats = { episode: "Episode", short: "Short", story: "New story" };
+    let genFormat = "episode";
+    let genVibes = []; // empty = match my videos
+    let genIdeas = [];
+    const fetching = new Set(); // videos whose titles are loading right now
+
+    const smallWords = ["a", "an", "the", "of", "on", "in", "at", "to", "with", "full"];
+    const titleCase = (s) => s.split(" ").map((w) => (smallWords.includes(w.toLowerCase()) ? w.toLowerCase() : w.charAt(0).toUpperCase() + w.slice(1))).join(" ");
+    const capFirst = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+    // Guess story types from words in a video's title or note
+    function guessVibes(text) {
+      const t = ` ${(text || "").toLowerCase()} `;
+      // Whole words only, so "win" doesn't match "winter"
+      const has = (w) => (/^[a-z]+$/.test(w) ? new RegExp(`\\b${w}(s|es|ed|ing|y)?\\b`).test(t) : t.includes(w));
+      return Object.keys(vibes).filter((k) => vibes[k].words.some(has));
     }
 
-    function renderIdeas() {
-      const page = $("page-ideas");
-      page.innerHTML = "";
-      spark = spark || newSpark();
-      const sparkCard = make(`
-        <div class="card">
-          <div class="card-title">Story spark <span class="sub">${state.characters.length >= 2 ? "Uses your characters" : "Add characters to use your own cast"}</span></div>
-          <p class="spark-text" id="spark">${escapeHtml(spark)}</p>
-          <div class="actions">
-            <button class="btn primary" id="spark-new">${icon("dice")}New spark</button>
-            <button class="btn" id="spark-save">${icon("bulb")}Save as idea</button>
-          </div>
-        </div>`, 0);
-      page.appendChild(sparkCard);
-      $("spark-new").onclick = () => {
-        const el = $("spark");
-        const next = newSpark();
-        if (motion.reduced || !el.animate) { el.textContent = next; return; }
-        el.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(-8px)" }], { duration: 180, easing: "ease-in", fill: "forwards" })
-          .onfinish = (ev) => { ev.target.cancel(); motion.words(el, next); };
-      };
-      $("spark-save").onclick = () => addIdea($("spark").textContent);
-
-      const add = make(`
-        <div class="card">
-          <div class="card-title">Episode ideas</div>
-          <div class="add-row"><input id="idea-input" placeholder="Write an idea, then press Enter"><button class="btn primary" id="idea-add">${icon("plus")}Add</button></div>
-        </div>`, 1);
-      page.appendChild(add);
-      const submit = () => { const v = $("idea-input").value.trim(); if (v) { addIdea(v); } };
-      $("idea-add").onclick = submit;
-      $("idea-input").onkeydown = (e) => { if (e.key === "Enter") submit(); };
-
-      if (!state.ideas.length) {
-        page.appendChild(make(`<div class="card">${emptyState("bulb", "No ideas yet. Write one above, or save a story spark.")}</div>`, 2));
+    // Work out what a pasted link is
+    function readLink(raw) {
+      let url;
+      try { url = new URL(/^https?:\/\//i.test(raw) ? raw : "https://" + raw); } catch { return null; }
+      if (!/^https?:$/.test(url.protocol) || !url.hostname.includes(".")) return null;
+      const host = url.hostname.replace(/^(www|m)\./, "");
+      const v = { id: uid(), url: url.href, site: host, ytId: "", short: false, title: "", by: "", thumb: "", note: "", vibes: [], picked: false, at: Date.now() };
+      if (host === "youtu.be") v.ytId = url.pathname.slice(1, 12);
+      else if (host.endsWith("youtube.com")) {
+        const m = url.pathname.match(/^\/(shorts|embed|live)\/([\w-]{11})/);
+        v.ytId = m ? m[2] : (url.searchParams.get("v") || "").slice(0, 11);
+        v.short = !!m && m[1] === "shorts";
       }
-      state.ideas.forEach((idea, i) => {
-        const card = make(`
-          <div class="card idea">
-            <div class="idea-text">${escapeHtml(idea.text)}<div class="idea-when">${new Date(idea.at).toLocaleDateString(undefined, { day: "numeric", month: "short" })}</div></div>
-            <div class="actions">
-              <button class="btn sm" data-do="make">${icon("film")}Make episode</button>
-              <button class="icon-btn" data-do="delete" title="Delete idea">${icon("trash")}</button>
+      if (v.ytId) { v.site = v.short ? "YouTube Short" : "YouTube"; v.thumb = `https://i.ytimg.com/vi/${v.ytId}/mqdefault.jpg`; }
+      else if (host.endsWith("tiktok.com")) { v.site = "TikTok"; v.short = true; }
+      else if (host.endsWith("instagram.com")) { v.site = "Instagram"; v.short = true; }
+      return v;
+    }
+
+    // Ask YouTube or TikTok for the video's title (the site can't watch the video itself)
+    async function fetchVideoInfo(v) {
+      const api = v.ytId ? `https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(v.url)}`
+        : v.site === "TikTok" ? `https://www.tiktok.com/oembed?url=${encodeURIComponent(v.url)}` : "";
+      if (api) {
+        try {
+          const info = await (await fetch(api)).json();
+          v.title = String(info.title || "").slice(0, 200);
+          v.by = String(info.author_name || "").slice(0, 80);
+          if (!v.thumb && /^https:\/\//.test(info.thumbnail_url || "")) v.thumb = info.thumbnail_url;
+        } catch { /* offline or blocked: Ihsan can type a note instead */ }
+      }
+      fetching.delete(v.id);
+      if (!v.picked) v.vibes = guessVibes(`${v.title} ${v.note}`);
+      save();
+      if ($("vid-grid")) renderVideos(false);
+    }
+
+    function addVideos(text) {
+      const links = text.split(/\s+/).filter(Boolean);
+      let added = 0;
+      [...links].reverse().forEach((raw) => {
+        const v = readLink(raw);
+        if (!v) return;
+        if (state.inspo.some((x) => x.url === v.url)) return;
+        state.inspo.unshift(v);
+        added++;
+        fetching.add(v.id);
+        fetchVideoInfo(v);
+      });
+      if (!added) { showToast(links.length ? "That doesn't look like a video link" : "Paste a link first"); return; }
+      save();
+      $("vid-input").value = "";
+      renderVideos();
+      showToast(added === 1 ? "Video added" : `${added} videos added`);
+    }
+
+    function vibeButton(key, on, big = false) {
+      const vb = vibes[key];
+      return `<button class="vibe ${big ? "big" : ""} ${on ? "on" : ""}" data-vibe="${key}" style="--vc:${vb.colour}">${vb.name}</button>`;
+    }
+
+    function renderVideos(animate = true) {
+      const grid = $("vid-grid");
+      grid.innerHTML = "";
+      grid.className = state.inspo.length ? "vid-grid" : "";
+      if (!state.inspo.length) {
+        grid.innerHTML = `<div class="vid-empty">${icon("play")}Paste a link to a video you like.<br>It'll guess what type of story it is, and use it for ideas.</div>`;
+        renderGenOptions();
+        return;
+      }
+      state.inspo.forEach((v, i) => {
+        const name = v.title || v.note || (fetching.has(v.id) ? "Getting the title..." : v.site + " video");
+        const tile = make(`
+          <div class="vid">
+            <a class="vid-thumb" href="${escapeHtml(v.url)}" target="_blank" rel="noopener noreferrer" title="Open the video">
+              <span class="vid-site">${escapeHtml(v.site)}</span>
+              ${v.thumb ? `<img src="${escapeHtml(v.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : icon("play")}
+            </a>
+            <div class="vid-body">
+              <div class="vid-top">
+                <div class="vid-title ${v.title ? "" : "loading"}">${escapeHtml(name)}</div>
+                <button class="icon-btn" data-do="delete" title="Remove video">${icon("trash")}</button>
+              </div>
+              ${v.by ? `<div class="vid-by">${escapeHtml(v.by)}</div>` : ""}
+              <div class="vibe-row">${Object.keys(vibes).map((k) => vibeButton(k, v.vibes.includes(k))).join("")}</div>
+              <input class="note" placeholder="What do you like about it?" value="${escapeHtml(v.note)}">
             </div>
-          </div>`, i + 2);
-        card.querySelector('[data-do="make"]').onclick = () => {
-          const title = idea.text.length > 60 ? idea.text.slice(0, 57).replace(/\s+\S*$/, "") + "..." : idea.text;
-          const ep = newEpisode(title, idea.text);
-          state.ideas = state.ideas.filter((x) => x.id !== idea.id);
+          </div>`, animate ? i : undefined);
+        const img = tile.querySelector("img");
+        if (img) img.onerror = () => img.remove();
+        tile.querySelectorAll(".vibe").forEach((b) => {
+          b.onclick = () => {
+            const k = b.dataset.vibe;
+            v.vibes = v.vibes.includes(k) ? v.vibes.filter((x) => x !== k) : [...v.vibes, k];
+            v.picked = true;
+            b.classList.toggle("on");
+            save();
+          };
+        });
+        const note = tile.querySelector(".note");
+        note.onchange = () => {
+          v.note = note.value.trim().slice(0, 200);
+          if (!v.picked) {
+            v.vibes = guessVibes(`${v.title} ${v.note}`);
+            tile.querySelectorAll(".vibe").forEach((b) => b.classList.toggle("on", v.vibes.includes(b.dataset.vibe)));
+          }
+          if (!v.title) tile.querySelector(".vid-title").textContent = v.note || v.site + " video";
           save();
-          showToast(`Episode ${ep.number} created`);
-          openEpisode(ep.id, true);
+          renderGenOptions();
         };
-        card.querySelector('[data-do="delete"]').onclick = () => {
-          state.ideas = state.ideas.filter((x) => x.id !== idea.id);
+        tile.querySelector('[data-do="delete"]').onclick = () => {
+          state.inspo = state.inspo.filter((x) => x.id !== v.id);
           save();
-          renderIdeas();
+          renderVideos(false);
         };
-        page.appendChild(card);
+        grid.appendChild(tile);
+      });
+      renderGenOptions();
+    }
+
+    // Who's in the idea: your characters, or Roblox-style new ones
+    function castFor(format) {
+      const mine = state.characters.map((c) => c.name).filter(Boolean);
+      const names = [...robloxNames].filter((n) => !mine.includes(n)).sort(() => Math.random() - 0.5);
+      const kinds = [...robloxKinds].sort(() => Math.random() - 0.5);
+      if (format !== "story" && mine.length >= 2) {
+        const a = pick(mine);
+        return { a, b: pick(mine.filter((x) => x !== a)), fresh: [] };
+      }
+      if (format !== "story" && mine.length === 1) return { a: mine[0], b: names[0], fresh: [`${names[0]}, ${kinds[0]}`] };
+      return { a: names[0], b: names[1], fresh: [`${names[0]}, ${kinds[0]}`, `${names[1]}, ${kinds[1]}`] };
+    }
+
+    // Which Roblox game a video is about, from its title or your note
+    function gameIn(text) {
+      const t = (text || "").toLowerCase();
+      const hit = robloxGames.find(([, keys]) => keys.some((k) => new RegExp(`\\b${k}\\b`).test(t)));
+      return hit ? hit[0] : null;
+    }
+
+    // How well a story fits a video: same type, matching words, same game
+    function storyScore(story, from) {
+      if (!from) return 0;
+      const t = ` ${(from.title || "")} ${(from.note || "")} `.toLowerCase();
+      const game = gameIn(t);
+      let score = from.vibes.includes(story[0]) ? 3 : 0;
+      story[1].forEach((tag) => { if (new RegExp(`\\b${tag}`).test(t)) score += 4; });
+      if (game && story[1].includes(game.toLowerCase())) score += 6;
+      if (game && /\{G\}/.test(story.join(" "))) score += 2;
+      return score;
+    }
+
+    function makeIdea(vibeKey, from, avoid = []) {
+      const cast = castFor(genFormat);
+      const game = (from && gameIn(`${from.title} ${from.note}`)) || pick(defaultGames);
+      const fill = (s) => s.replace(/\{A\}/g, cast.a).replace(/\{B\}/g, cast.b).replace(/\{G\}/g, game);
+      const fillTitle = (s) => s.replace(/\{A\}/g, cast.a).replace(/\{B\}/g, cast.b).replace(/\{G\}/g, titleCase(game));
+      const fromInfo = from ? { from: from.title || from.note || from.site + " video", fromUrl: from.url } : { from: "", fromUrl: "" };
+
+      if (genFormat === "story") {
+        let pool = seriesBank.filter((s) => !avoid.includes(s[1]) && (!vibeKey || s[0] === vibeKey));
+        if (!pool.length) pool = seriesBank.filter((s) => !avoid.includes(s[1]));
+        if (!pool.length) pool = seriesBank;
+        if (from && !vibeKey) { const fit = pool.filter((s) => from.vibes.includes(s[0])); if (fit.length) pool = fit; }
+        const [type, title, pitch, world, epTitle, epStory] = pick(pool);
+        return { id: uid(), key: title, title, logline: fill(pitch), vibe: type, format: "story", newCast: [], ...fromInfo,
+          beats: [["The world", world], ["Main characters", cast.fresh.join(" and ") + "."], ["Episode 1", `"${fillTitle(epTitle)}": ${fill(epStory)}`]] };
+      }
+
+      let pool = storyBank.filter((s) => !avoid.includes(s[2]) && (!vibeKey || s[0] === vibeKey));
+      if (!pool.length) pool = storyBank.filter((s) => !vibeKey || s[0] === vibeKey);
+      // Prefer the stories that fit the video best, but keep a little surprise
+      if (from) {
+        const scored = pool.map((s) => [storyScore(s, from), s]).sort((x, y) => y[0] - x[0]);
+        const best = scored.length ? scored[0][0] : 0;
+        // Only the closest matches, with a little room for surprise
+        const top = scored.filter(([sc]) => sc > 0 && sc >= best * 0.5).slice(0, 3).map(([, s]) => s);
+        if (top.length) pool = top;
+      }
+      const [type, , title, log, hook, middle, twist, end] = pick(pool);
+      const beats = genFormat === "short"
+        ? [["Hook (first 2 seconds)", fill(hook)], ["Twist", fill(twist)], ["Payoff", fill(end)]]
+        : [["Hook", fill(hook)], ["Middle", fill(middle)], ["Twist", fill(twist)], ["Ending", fill(end)]];
+      return { id: uid(), key: title, title: fillTitle(title), logline: capFirst(fill(log)), beats, vibe: type, format: genFormat, newCast: cast.fresh, ...fromInfo };
+    }
+
+    // Pick a story type for each idea: the ones you chose, or from your videos
+    function generateIdeas(count = 3) {
+      const ideas = [];
+      const vids = [...state.inspo].sort(() => Math.random() - 0.5);
+      for (let n = 0; n < count; n++) {
+        let key = null, from = null;
+        if (genVibes.length) {
+          key = genVibes[n % genVibes.length];
+          from = pick(state.inspo.filter((v) => v.vibes.includes(key))) || null;
+        } else if (vids.length) {
+          from = vids[n % vids.length];
+        }
+        ideas.push(makeIdea(key, from, ideas.map((x) => x.key)));
+      }
+      return ideas;
+    }
+
+    function renderGenOptions() {
+      const box = $("gen-opts");
+      if (!box) return;
+      const matchText = state.inspo.length ? `Match my videos (${state.inspo.length})` : "Surprise me";
+      box.innerHTML = `
+        <div>
+          <div class="gen-label">What do you want ideas for?</div>
+          <div class="lk-seg" role="radiogroup">${Object.entries(formats).map(([k, label]) =>
+            `<button role="radio" aria-checked="${genFormat === k}" class="${genFormat === k ? "on" : ""}" data-format="${k}">${icon({ episode: "film", short: "play", story: "sparkle" }[k])}${label}</button>`).join("")}</div>
+        </div>
+        <div>
+          <div class="gen-label">Story type</div>
+          <div class="vibe-row">
+            <button class="vibe big match ${genVibes.length ? "" : "on"}" data-vibe="">${matchText}</button>
+            ${Object.keys(vibes).map((k) => vibeButton(k, genVibes.includes(k), true)).join("")}
+          </div>
+        </div>
+        <div class="gen-go"><button class="btn primary" id="gen-btn">${icon("sparkle")}Generate ideas</button></div>`;
+      box.querySelectorAll("[data-format]").forEach((b) => { b.onclick = () => { genFormat = b.dataset.format; renderGenOptions(); }; });
+      box.querySelectorAll(".vibe").forEach((b) => {
+        b.onclick = () => {
+          const k = b.dataset.vibe;
+          genVibes = !k ? [] : genVibes.includes(k) ? genVibes.filter((x) => x !== k) : [...genVibes, k];
+          renderGenOptions();
+        };
+      });
+      $("gen-btn").onclick = () => { genIdeas = generateIdeas(3); renderResults(true); };
+    }
+
+    function ideaCard(idea, i, saved = false) {
+      const vb = vibes[idea.vibe] || vibes.funny;
+      const card = make(`
+        <div class="gen-idea" style="--vc:${vb.colour}">
+          <div class="gen-tags"><span class="vibe on" style="--vc:${vb.colour};cursor:default">${vb.name}</span><span class="chip is-idea">${formats[idea.format] || "Episode"}</span></div>
+          <div class="gen-title">${escapeHtml(idea.title)}</div>
+          <div class="gen-log">${escapeHtml(idea.logline)}</div>
+          <ul class="gen-beats">${idea.beats.map(([k, t]) => `<li><b>${escapeHtml(k)}:</b> ${escapeHtml(t)}</li>`).join("")}</ul>
+          ${idea.newCast && idea.newCast.length ? `<div class="gen-from">${icon("users")}<span>New character${idea.newCast.length > 1 ? "s" : ""}: ${escapeHtml(idea.newCast.join(" and "))}</span></div>` : ""}
+          ${idea.from ? `<div class="gen-from">${icon("play")}<span>Inspired by: ${escapeHtml(idea.from)}</span></div>` : ""}
+          <div class="actions">
+            ${saved ? "" : `<button class="btn sm primary" data-do="save">${icon("bulb")}Save</button>`}
+            <button class="btn sm" data-do="make">${icon("film")}Make episode</button>
+            ${saved ? `<button class="icon-btn" data-do="delete" title="Delete idea">${icon("trash")}</button>` : `<button class="btn sm" data-do="again">${icon("dice")}Another</button>`}
+          </div>
+        </div>`, i);
+      const on = (what, fn) => { const b = card.querySelector(`[data-do="${what}"]`); if (b) b.onclick = fn; };
+      on("save", () => {
+        genIdeas = genIdeas.filter((x) => x.id !== idea.id);
+        addIdea(idea);
+      });
+      on("again", () => {
+        const keep = genFormat;
+        genFormat = idea.format;
+        const fromVid = state.inspo.find((v) => v.url === idea.fromUrl) || null;
+        const next = makeIdea(idea.vibe, fromVid, genIdeas.map((x) => x.key));
+        genFormat = keep;
+        genIdeas = genIdeas.map((x) => (x.id === idea.id ? next : x));
+        const fresh = ideaCard(next);
+        card.replaceWith(fresh);
+        if (!motion.reduced && fresh.animate) fresh.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 320, easing: motion.ease });
+      });
+      on("make", () => {
+        const ep = newEpisode(idea.title, idea.logline);
+        ep.notes = idea.beats.map(([k, t]) => `${k}: ${t}`).join("\n") + (idea.from ? `\nInspired by: ${idea.from}${idea.fromUrl ? " (" + idea.fromUrl + ")" : ""}` : "");
+        state.ideas = state.ideas.filter((x) => x.id !== idea.id);
+        genIdeas = genIdeas.filter((x) => x.id !== idea.id);
+        save();
+        showToast(`Episode ${ep.number} created`);
+        openEpisode(ep.id, true);
+      });
+      on("delete", () => {
+        state.ideas = state.ideas.filter((x) => x.id !== idea.id);
+        save();
+        renderSaved();
+      });
+      return card;
+    }
+
+    function renderResults(fresh = false) {
+      const box = $("gen-results");
+      box.innerHTML = "";
+      box.style.display = genIdeas.length ? "" : "none";
+      genIdeas.forEach((idea, i) => box.appendChild(ideaCard(idea, fresh ? i : undefined)));
+    }
+
+    function renderSaved() {
+      const box = $("saved-ideas");
+      $("idea-count").textContent = state.ideas.length;
+      box.innerHTML = "";
+      $("saved-count").textContent = state.ideas.length ? `${state.ideas.length} saved` : "";
+      if (!state.ideas.length) {
+        box.className = "";
+        box.innerHTML = emptyState("bulb", "No saved ideas yet. Generate some above and press Save.");
+        return;
+      }
+      box.className = "gen-results";
+      state.ideas.forEach((idea) => {
+        // Older ideas were just a line of text
+        const full = idea.beats ? idea : { ...idea, title: idea.text, logline: "", beats: [], vibe: "funny", format: "episode" };
+        box.appendChild(ideaCard(full, undefined, true));
       });
     }
 
-    function addIdea(text) {
-      state.ideas.unshift({ id: uid(), text, at: Date.now() });
+    function renderIdeas() {
+      state.inspo = state.inspo || [];
+      const page = $("page-ideas");
+      page.innerHTML = "";
+      page.appendChild(make(`
+        <div class="card">
+          <div class="card-title">Videos you like <span class="sub">Send links to Roblox videos you want to make stuff like</span></div>
+          <div class="add-row"><input id="vid-input" placeholder="Paste a Roblox video link from YouTube or TikTok, then press Enter"><button class="btn primary" id="vid-add">${icon("plus")}Add</button></div>
+          <p class="ideas-note">It reads each video's title and your note (not the video itself), spots the Roblox game and story type, then picks stories that fit.</p>
+          <div id="vid-grid"></div>
+        </div>`, 0));
+      page.appendChild(make(`
+        <div class="card">
+          <div class="card-title">Idea generator <span class="sub">${state.characters.length >= 2 ? "Uses your characters" : "Using Roblox names. Add characters to use your own cast"}</span></div>
+          <div class="gen-opts" id="gen-opts"></div>
+          <div id="gen-results"></div>
+        </div>`, 1));
+      page.appendChild(make(`
+        <div class="card">
+          <div class="card-title">Saved ideas <span class="sub" id="saved-count"></span></div>
+          <div id="saved-ideas"></div>
+        </div>`, 2));
+      const submit = () => addVideos($("vid-input").value);
+      $("vid-add").onclick = submit;
+      $("vid-input").onkeydown = (e) => { if (e.key === "Enter") submit(); };
+      $("vid-input").onpaste = () => setTimeout(submit, 0);
+      renderVideos();
+      renderResults();
+      renderSaved();
+      // Get titles for any videos that didn't load last time
+      state.inspo.filter((v) => !v.title && !fetching.has(v.id) && (v.ytId || v.site === "TikTok")).forEach((v) => { fetching.add(v.id); fetchVideoInfo(v); });
+    }
+
+    function addIdea(idea) {
+      state.ideas.unshift({ ...idea, at: Date.now() });
       logActivity("idea", "Saved a new idea");
       save();
       showToast("Idea saved");
-      renderIdeas();
+      renderResults();
+      renderSaved();
     }
 
     // ---------- Example show ----------
@@ -3172,7 +4294,7 @@
       const e3 = ep(3, "Pip Breaks a Rule", "script", day(10), { outline: true });
       const e4 = ep(4, "Bolt's Birthday Disaster", "idea", "", {});
       state.episodes = [e1, e2, e3, e4];
-      state.ideas = [{ id: uid(), text: "Bolt shrinks and has to get out of Pip's backpack", at: Date.now() }];
+      state.ideas = [{ id: uid(), title: "Tiny Bolt", logline: "Bolt shrinks and has to get out of Pip's backpack before school starts.", beats: [["Beginning", "Open on Bolt doing something totally normal."], ["Middle", "Pip keeps \"helping\" and makes it worse."], ["End", "It all works out by total accident."]], vibe: "funny", format: "episode", at: Date.now() }];
       state.show = { name: "Captain Bolt", tagline: "A tiny robot hero with a big appetite" };
       const evt = (type, title, n, time, epId) => ({ id: uid(), type, title, date: day(n), time, episodeId: epId || "", notes: "", done: false });
       state.events = [
@@ -3919,8 +5041,7 @@
         { label: "Clear formatting", icon: "clearfmt", sc: sc("\\"), run: () => cmd("removeFormat") }
       ],
       Tools: () => [
-        { label: "Word count", sc: sc("Shift", "C"), run: wordCountDialog },
-        { label: "Make a hook in Hooked", icon: "hook", run: () => { flushScript(); const t = docEp.title && docEp.title !== "Untitled episode" ? docEp.title : docEp.logline; goToSite("Hooked", t ? "?topic=" + encodeURIComponent(t) : ""); } }
+        { label: "Word count", sc: sc("Shift", "C"), run: wordCountDialog }
       ],
       Help: () => [
         { label: "Keyboard shortcuts", sc: sc("/"), run: shortcutsDialog }
@@ -4099,16 +5220,43 @@
     }
 
     // ---------- Pages ----------
+    const myName = "Swoopy";
     const pageInfo = {
-      dashboard:  ["Dashboard", "Everything about your show, in one place."],
+      dashboard:  [`Hello, ${myName}`, "Everything about your show, in one place."],
       episodes:   ["Episodes", "All your episodes in one list. Click one to open it."],
       episode:    ["Episode", ""],
       scripts:    ["Scripts", "Write your episode scripts, like in a document editor."],
       calendar:   ["Calendar", "Uploads, deadlines, recording days and reminders."],
       progress:   ["Progress", "How far your show has come, and what you did along the way."],
       characters: ["Characters", "Your cast: who they are, how they look and sound."],
-      ideas:      ["Ideas", "Save episode ideas and get story sparks."]
+      ideas:      ["Ideas", "Send videos you like and get episode and story ideas."]
     };
+
+    // Dashboard greeting: "Hello, Swoopy" with your name in colour and a waving hand
+    function sayHello() {
+      const h = new Date().getHours();
+      const part = h < 5 ? "Up late" : h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+      const emoji = h < 5 ? "🌙" : h < 12 ? "☀️" : h < 17 ? "🌤️" : "🌆";
+      $("page-sub").innerHTML = `<span aria-hidden="true">${emoji}</span><span><b>${part}!</b> Here's everything about your show.</span>`;
+      $("page-sub").classList.add("hi-sub");
+      const words = $("page-title").querySelectorAll(".w");
+      const last = words[words.length - 1];
+      if (last) last.innerHTML = `<span class="hi-name">${escapeHtml(last.textContent)}</span>`;
+      $("page-title").insertAdjacentHTML("beforeend", ` <span class="wave" aria-hidden="true">👋</span>`);
+    }
+
+    // The coloured icon next to the page title
+    function setPageBadge(navName) {
+      const nav = document.querySelector(`.nav-item[data-page="${navName}"]`);
+      const badge = $("page-badge");
+      if (!nav || !badge) return;
+      const svg = nav.querySelector("svg.icon");
+      badge.innerHTML = svg ? svg.outerHTML : "";
+      const c = getComputedStyle(nav).getPropertyValue("--nc").trim();
+      document.querySelector(".topbar").style.setProperty("--pc", c || "var(--accent)");
+      if (!motion.reduced && badge.dataset.page !== navName) { badge.classList.remove("pop"); void badge.offsetWidth; badge.classList.add("pop"); }
+      badge.dataset.page = navName;
+    }
 
     function openPage(name) {
       const navName = name === "episode" ? "episodes" : name;
@@ -4116,6 +5264,9 @@
       document.querySelectorAll(".page").forEach((p) => p.classList.toggle("active", p.id === "page-" + name));
       $("page-title").textContent = pageInfo[name][0];
       $("page-sub").textContent = pageInfo[name][1];
+      $("page-sub").classList.remove("hi-sub");
+      setPageBadge(navName);
+      syncTabs(navName);
       if (name === "dashboard") renderDashboard();
       if (name === "episodes") renderBoard();
       if (name === "episode") renderEpisode();
@@ -4125,6 +5276,7 @@
       if (name === "calendar") renderCalendar({ first: true });
       if (name === "progress") renderProgress();
       motion.words($("page-title"), $("page-title").textContent);
+      if (name === "dashboard") sayHello();
       motion.slideNav();
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
@@ -4168,8 +5320,289 @@
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && $("look").classList.contains("open") && !document.querySelector("dialog[open]")) openLook(false);
     });
+
+    // ---------- Wow layer: spotlight, hero tilt, confetti and quick search ----------
+    // A soft light follows the mouse over cards
+    (function spotlight() {
+      const sel = ".card:not(.show-head), .gen-idea, .vid";
+      let lit = null, frame = 0, last = null;
+      document.addEventListener("pointermove", (e) => {
+        last = e;
+        if (frame) return;
+        frame = requestAnimationFrame(() => {
+          frame = 0;
+          const el = last.target.closest ? last.target.closest(sel) : null;
+          if (lit && lit !== el) lit.classList.remove("spot");
+          lit = el;
+          if (!el || motion.reduced) return;
+          const r = el.getBoundingClientRect();
+          el.style.setProperty("--mx", `${last.clientX - r.left}px`);
+          el.style.setProperty("--my", `${last.clientY - r.top}px`);
+          el.classList.add("spot");
+        });
+      }, { passive: true });
+      document.addEventListener("pointerleave", () => { if (lit) lit.classList.remove("spot"); lit = null; });
+    })();
+
+    // The show icon tilts towards the mouse
+    function heroTilt(head) {
+      const mark = head.querySelector(".brand-mark");
+      head.addEventListener("pointermove", (e) => {
+        if (motion.reduced) return;
+        const r = head.getBoundingClientRect();
+        const x = (e.clientX - r.left) / r.width - 0.5;
+        const y = (e.clientY - r.top) / r.height - 0.5;
+        mark.style.setProperty("--ry", `${x * 26}deg`);
+        mark.style.setProperty("--rx", `${-y * 26}deg`);
+      });
+      head.addEventListener("pointerleave", () => { mark.style.setProperty("--rx", "0deg"); mark.style.setProperty("--ry", "0deg"); });
+    }
+    function sparkles(n = 14) {
+      let html = "";
+      for (let i = 0; i < n; i++) {
+        const s = 2 + Math.random() * 4;
+        html += `<i style="left:${Math.random() * 100}%;--s:${s.toFixed(1)}px;--d:${(5 + Math.random() * 6).toFixed(1)}s;--dl:${(-Math.random() * 10).toFixed(1)}s;--dx:${Math.round(Math.random() * 60 - 30)}px"></i>`;
+      }
+      return `<div class="sparkles" aria-hidden="true">${html}</div>`;
+    }
+
+    // Confetti bursts when you finish something
+    let pointer = { x: innerWidth / 2, y: innerHeight / 3 };
+    document.addEventListener("pointerdown", (e) => { pointer = { x: e.clientX, y: e.clientY }; }, { passive: true, capture: true });
+    let lastBurst = 0;
+    function cssColour(v) {
+      const probe = document.createElement("span");
+      probe.style.color = v;
+      document.body.appendChild(probe);
+      const c = getComputedStyle(probe).color;
+      probe.remove();
+      return c;
+    }
+    function celebrate(size = "small", x = pointer.x, y = pointer.y) {
+      if (motion.reduced || Date.now() - lastBurst < 350) return;
+      lastBurst = Date.now();
+      let cv = $("confetti");
+      if (!cv) { cv = document.createElement("canvas"); cv.id = "confetti"; document.body.appendChild(cv); }
+      const dpr = Math.min(2, devicePixelRatio || 1);
+      cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
+      const ctx = cv.getContext("2d");
+      ctx.scale(dpr, dpr);
+      const colours = ["var(--accent)", "var(--accent-2)", "var(--c-idea)", "var(--c-voices)", "var(--c-animation)", "var(--c-editing)"].map(cssColour);
+      const big = size === "big";
+      const count = big ? 160 : 46;
+      const bits = Array.from({ length: count }, () => {
+        const a = big ? Math.random() * Math.PI * 2 : -Math.PI / 2 + (Math.random() - 0.5) * 1.9;
+        const sp = (big ? 6 : 4.5) + Math.random() * (big ? 9 : 5);
+        return { x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - (big ? 4 : 2), w: 5 + Math.random() * 6, h: 3 + Math.random() * 5, r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.4, c: pick(colours), round: Math.random() < 0.3 };
+      });
+      const start = performance.now();
+      const dur = big ? 2600 : 1500;
+      (function tick(now) {
+        const t = now - start;
+        ctx.clearRect(0, 0, innerWidth, innerHeight);
+        bits.forEach((b) => {
+          b.vy += 0.22; b.vx *= 0.985; b.vy *= 0.985;
+          b.x += b.vx; b.y += b.vy; b.r += b.vr;
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, 1 - t / dur);
+          ctx.translate(b.x, b.y); ctx.rotate(b.r);
+          ctx.fillStyle = b.c;
+          if (b.round) { ctx.beginPath(); ctx.arc(0, 0, b.h / 1.5, 0, Math.PI * 2); ctx.fill(); }
+          else ctx.fillRect(-b.w / 2, -b.h / 2, b.w, b.h * Math.abs(Math.cos(b.r * 2)) + 1);
+          ctx.restore();
+        });
+        if (t < dur) requestAnimationFrame(tick); else ctx.clearRect(0, 0, innerWidth, innerHeight);
+      })(start);
+    }
+    const partyFor = { task: "small", idea: "small", character: "small", episode: "small", upload: "big" };
+
+    // Quick search: Cmd/Ctrl + K finds pages, episodes, characters and actions
+    let palItems = [], palIndex = 0;
+    function palSources() {
+      const navs = [...document.querySelectorAll(".nav-item")].map((n) => ({
+        group: "Pages", title: n.querySelector(".nl").textContent, sub: "Go to page",
+        icon: n.querySelector("svg.icon").outerHTML, colour: getComputedStyle(n).getPropertyValue("--nc").trim(),
+        run: () => openPage(n.dataset.page)
+      }));
+      const actions = [
+        { title: "New episode", sub: "Start a fresh episode", icon: icon("plus"), run: () => openEpisode(newEpisode().id, true) },
+        { title: "New character", sub: "Add someone to your cast", icon: icon("users"), colour: "var(--c-voices)", run: () => { openPage("characters"); editCharacter(null); } },
+        { title: "Generate ideas", sub: "Get 3 new story ideas", icon: icon("sparkle"), colour: "var(--c-animation)", run: () => { openPage("ideas"); setTimeout(() => $("gen-btn") && $("gen-btn").click(), 60); } },
+        { title: document.documentElement.dataset.theme === "dark" ? "Switch to light mode" : "Switch to dark mode", sub: "Change the colours", icon: icon(document.documentElement.dataset.theme === "dark" ? "sun" : "moon"), colour: "var(--c-idea)", run: () => $("theme-btn").click() },
+        { title: "Customize", sub: "Colours, background and fonts", icon: icon("palette"), colour: "var(--c-storyboard)", run: () => openLook(true) },
+        { title: "Celebrate!", sub: "Just because", icon: icon("trophy"), colour: "var(--c-animation)", run: () => celebrate("big", innerWidth / 2, innerHeight / 2.4) }
+      ].map((a) => ({ group: "Actions", ...a }));
+      const eps = [...state.episodes].sort((a, b) => a.number - b.number).map((ep) => ({
+        group: "Episodes", title: `EP ${ep.number} · ${ep.title || "Untitled episode"}`, sub: (stages.find((s) => s.key === ep.status) || {}).name || "",
+        icon: icon("film"), colour: `var(--c-${ep.status === "idea" ? "idea" : ep.status})`, run: () => openEpisode(ep.id)
+      }));
+      const chars = state.characters.map((c) => ({
+        group: "Characters", title: c.name || "Unnamed", sub: c.role || "", icon: icon("users"), colour: c.colour || "var(--c-voices)",
+        run: () => { openPage("characters"); editCharacter(c.id); }
+      }));
+      return [...actions, ...navs, ...eps, ...chars];
+    }
+    function renderPalette() {
+      const q = $("pal-input").value.trim().toLowerCase();
+      const words = q.split(/\s+/).filter(Boolean);
+      const all = palSources();
+      palItems = words.length ? all.filter((it) => words.every((w) => `${it.title} ${it.sub} ${it.group}`.toLowerCase().includes(w))) : all;
+      palIndex = Math.min(palIndex, Math.max(0, palItems.length - 1));
+      const list = $("pal-list");
+      if (!palItems.length) { list.innerHTML = `<div class="pal-empty">Nothing found for "${escapeHtml(q)}"</div>`; return; }
+      let html = "", group = "";
+      palItems.forEach((it, i) => {
+        if (it.group !== group) { group = it.group; html += `<div class="pal-group">${group}</div>`; }
+        html += `<button class="pal-item ${i === palIndex ? "on" : ""}" data-i="${i}" style="--ic:${it.colour || "var(--accent)"}"><span class="pi">${it.icon}</span><span class="pt">${escapeHtml(it.title)}</span><span class="ps">${escapeHtml(it.sub)}</span></button>`;
+      });
+      list.innerHTML = html;
+      list.querySelectorAll(".pal-item").forEach((b) => {
+        b.onclick = () => runPal(Number(b.dataset.i));
+        b.onmousemove = () => { if (palIndex !== Number(b.dataset.i)) { palIndex = Number(b.dataset.i); markPal(); } };
+      });
+    }
+    function markPal() {
+      $("pal-list").querySelectorAll(".pal-item").forEach((b) => b.classList.toggle("on", Number(b.dataset.i) === palIndex));
+      const on = $("pal-list").querySelector(".pal-item.on");
+      if (on) on.scrollIntoView({ block: "nearest" });
+    }
+    function runPal(i) {
+      const it = palItems[i];
+      if (!it) return;
+      $("palette").close();
+      it.run();
+    }
+    function openPalette() {
+      if (docApp.classList.contains("open") || document.querySelector("dialog[open]")) return;
+      $("pal-input").value = "";
+      palIndex = 0;
+      renderPalette();
+      $("palette").showModal();
+      $("pal-input").focus();
+    }
+    $("pal-input").oninput = () => { palIndex = 0; renderPalette(); };
+    $("pal-input").onkeydown = (e) => {
+      if (e.key === "ArrowDown") { e.preventDefault(); palIndex = (palIndex + 1) % Math.max(1, palItems.length); markPal(); }
+      if (e.key === "ArrowUp") { e.preventDefault(); palIndex = (palIndex - 1 + palItems.length) % Math.max(1, palItems.length); markPal(); }
+      if (e.key === "Enter") { e.preventDefault(); runPal(palIndex); }
+    };
+    $("palette").addEventListener("click", (e) => { if (e.target === $("palette")) $("palette").close(); });
+    $("search-open").onclick = openPalette;
+    document.addEventListener("keydown", (e) => {
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "k") {
+        if (docApp.classList.contains("open")) return; // the script editor uses this for links
+        e.preventDefault();
+        if ($("palette").open) $("palette").close(); else openPalette();
+      }
+    });
+    $("search-kbd").textContent = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? "⌘K" : "Ctrl K";
+
+
+    // ---------- Sidebar widgets: streak, next up and a tip ----------
+    const sideTips = [
+      ["search", "Press ⌘K to find anything fast.", () => openPalette()],
+      ["check", "Tick tasks to get confetti!", () => openPage("episodes")],
+      ["palette", "Make it yours in Customize.", () => openLook(true)],
+      ["play", "Paste a video link in Ideas to get story ideas.", () => openPage("ideas")],
+      ["calendar", "Add recording days to your calendar.", () => openPage("calendar")],
+      ["users", "Give every character a catchphrase.", () => openPage("characters")],
+      ["flame", "Do one small thing every day to keep your streak.", () => openPage("progress")]
+    ];
+    let sideTip = Math.floor(Math.random() * sideTips.length);
+    if (/Win|Linux/.test(navigator.platform || "")) sideTips[0][1] = "Press Ctrl K to find anything fast.";
+
+    function renderSideWidgets() {
+      const box = document.querySelector(".side-spacer");
+      if (!box || !window.sideReady) return;
+      // Streak with the last 7 days
+      const byDay = activityByDay();
+      const st = streaks(byDay);
+      const today = todayKey();
+      let dots = "";
+      for (let i = 6; i >= 0; i--) {
+        const k = addDays(today, -i);
+        const letter = keyToDate(k).toLocaleDateString(undefined, { weekday: "narrow" });
+        dots += `<span class="sw-day ${byDay[k] ? "on" : ""} ${k === today ? "today" : ""}" title="${niceDate(k)}"><i></i>${letter}</span>`;
+      }
+      const doneToday = byDay[today] || 0;
+      // Next thing on the calendar
+      const next = calItems().find((it) => !it.done && it.date >= today);
+      const type = next ? eventTypes[next.type] || eventTypes.other : null;
+      const ep = next && next.episodeId ? state.episodes.find((e) => e.id === next.episodeId) : null;
+      const tip = sideTips[sideTip % sideTips.length];
+      box.innerHTML = `
+        <button class="sw-card sw-streak" data-go="progress" title="See your progress">
+          <div class="sw-top">
+            <span class="sw-icon ${st.current ? "lit" : ""}">${icon("flame")}</span>
+            <div class="sw-text"><b>${st.current} day${st.current === 1 ? "" : "s"}</b><span>${doneToday ? `${doneToday} thing${doneToday === 1 ? "" : "s"} done today` : st.current ? "Do one thing to keep it!" : "Start a streak today"}</span></div>
+          </div>
+          <div class="sw-week">${dots}</div>
+        </button>
+        ${next ? `
+        <button class="sw-card sw-next" data-go="next" style="--tc:${type.colour}" title="Open">
+          <div class="sw-top">
+            <span class="sw-icon tinted">${icon(type.icon)}</span>
+            <div class="sw-text"><span class="sw-kicker">Next up · ${whenText(next.date)}</span><b>${escapeHtml(next.title)}</b><span>${type.label}${ep ? ` · ${progress(ep)}% ready` : ""}</span></div>
+          </div>
+          ${ep ? `<div class="sw-bar"><i style="width:${progress(ep)}%"></i></div>` : ""}
+        </button>` : `
+        <button class="sw-card sw-next" data-go="calendar" style="--tc:var(--c-storyboard)">
+          <div class="sw-top"><span class="sw-icon tinted">${icon("calendar")}</span><div class="sw-text"><span class="sw-kicker">Next up</span><b>Nothing planned</b><span>Add an upload date</span></div></div>
+        </button>`}
+        <button class="sw-card sw-tip" data-go="tip" title="Try it">
+          <span class="sw-icon tinted" style="--tc:var(--c-animation)">${icon(tip[0])}</span>
+          <span class="sw-tiptext"><span class="sw-label">Tip</span>${escapeHtml(tip[1])}</span>
+        </button>`;
+      box.querySelector('[data-go="progress"]').onclick = () => openPage("progress");
+      const n = box.querySelector(".sw-next");
+      n.onclick = () => (ep ? openEpisode(ep.id) : openPage("calendar"));
+      box.querySelector(".sw-tip").onclick = () => { tip[2](); sideTip++; renderSideWidgets(); };
+      fitSideWidgets();
+    }
+
+    // Only show the widgets that fit, so the sidebar never scrolls
+    function fitSideWidgets() {
+      const box = document.querySelector(".side-spacer");
+      if (!box) return;
+      const cards = [...box.children];
+      cards.forEach((c) => { c.hidden = false; });
+      // Hide from the bottom up (the tip goes first) until everything fits
+      const room = box.clientHeight;
+      const overflows = () => { const shown = cards.filter((c) => !c.hidden); const last = shown[shown.length - 1]; return last && last.offsetTop + last.offsetHeight > room; };
+      for (let i = cards.length - 1; i >= 0 && overflows(); i--) cards[i].hidden = true;
+    }
+    new ResizeObserver(() => fitSideWidgets()).observe(document.querySelector(".sidebar"));
+    setInterval(() => { sideTip++; renderSideWidgets(); }, 45000);
+
+
+    // ---------- Phone: bottom tabs, + button and the More sheet ----------
+    const morePages = ["progress", "scripts", "characters"];
+    function syncTabs(navName) {
+      document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.dataset.page === navName || (t.dataset.page === "more" && morePages.includes(navName))));
+      document.querySelectorAll(".sheet-btn[data-page]").forEach((b) => b.classList.toggle("active", b.dataset.page === navName));
+    }
+    document.querySelectorAll(".tab").forEach((t) => {
+      t.onclick = () => (t.dataset.page === "more" ? $("more-sheet").showModal() : openPage(t.dataset.page));
+    });
+    document.querySelectorAll(".sheet-btn").forEach((b) => {
+      b.onclick = () => {
+        $("more-sheet").close();
+        if (b.dataset.page) openPage(b.dataset.page);
+        if (b.dataset.act === "search") setTimeout(openPalette, 50);
+        if (b.dataset.act === "customize") openLook(true);
+      };
+    });
+    $("more-sheet").addEventListener("click", (e) => { if (e.target === $("more-sheet")) $("more-sheet").close(); });
+    $("fab-new").onclick = () => $("new-ep-btn").click();
+    // Hide the tabs while the full-screen script editor is open
+    new MutationObserver(() => document.body.classList.toggle("doc-open", docApp.classList.contains("open"))).observe(docApp, { attributes: true, attributeFilter: ["class"] });
+
     renderDashboard();
+    setPageBadge("dashboard");
+    window.sideReady = true;
+    renderSideWidgets();
     motion.words($("page-title"), $("page-title").textContent);
+    sayHello();
     motion.slideNav(true);
     window.addEventListener("resize", () => motion.slideNav(true));
   </script>
