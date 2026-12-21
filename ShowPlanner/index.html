@@ -1683,6 +1683,19 @@
       .boost-text { font-size: 0.92rem; }
       .boost-next { width: 32px; height: 32px; }
     }
+
+    /* ---------- Customize on a phone: clear of the notch, with a big Done button ---------- */
+    .look-done { display: none; }
+    @media (max-width: 720px) {
+      .look { height: 100vh; height: 100dvh; }
+      .look-head { padding: calc(14px + env(safe-area-inset-top)) 16px 12px; }
+      .look-head h2 { font-size: 1.35rem; }
+      .look-x { width: 42px; height: 42px; border-radius: 13px; color: var(--text); background: var(--surface-2); }
+      .look-x svg.icon { width: 20px; height: 20px; }
+      .look-body { padding: 6px 16px 16px; }
+      .look-foot { padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); flex-wrap: wrap; }
+      .look-done { display: inline-flex; flex-basis: 100%; height: 44px; order: -1; }
+    }
   </style>
 </head>
 <body>
@@ -1745,6 +1758,7 @@
     <div class="look-foot">
       <button class="btn sm" id="look-surprise"><i data-icon="sparkle"></i>Surprise me</button>
       <button class="btn sm ghost" id="look-reset"><i data-icon="undo"></i>Reset look</button>
+      <button class="btn sm primary look-done" id="look-done"><i data-icon="check"></i>Done</button>
     </div>
   </aside>
 
@@ -5315,6 +5329,7 @@
     };
     $("look-open").onclick = () => openLook();
     $("look-close").onclick = () => openLook(false);
+    $("look-done").onclick = () => openLook(false);
     $("look-surprise").onclick = (e) => surprise(e.currentTarget);
     $("look-reset").onclick = (e) => {
       const [x, y] = centre(e.currentTarget);
