@@ -1696,6 +1696,26 @@
       .look-foot { padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); flex-wrap: wrap; }
       .look-done { display: inline-flex; flex-basis: 100%; height: 44px; order: -1; }
     }
+
+    /* ---------- Phone dashboard: same look as the computer ---------- */
+    .m-widgets { display: none; }
+    @media (max-width: 720px) {
+      .page-badge { display: grid; width: 42px; height: 42px; border-radius: 13px; }
+      .page-badge svg.icon { width: 20px; height: 20px; }
+      .topbar > div:first-child { display: flex; align-items: center; gap: 12px; }
+
+      .m-widgets { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+      .m-widgets .sw-card { width: 100%; margin: 0; min-width: 0; }
+      .m-widgets .sw-card[hidden] { display: flex; }
+
+      .kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+      .kpis .card, .kpis .card:first-child { padding: 10px 8px; text-align: left; }
+      .kpi-icon { width: 24px; height: 24px; margin-bottom: 6px; border-radius: 8px; }
+      .kpi-icon svg.icon { width: 13px; height: 13px; }
+      .kpi-label { font-size: 0.64rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .kpi-value { font-size: 1.45rem; }
+      .kpis .card .kpi-sub, .kpis .card > :last-child:not(.kpi-value):not(.kpi-label):not(.kpi-icon) { display: none; }
+    }
   </style>
 </head>
 <body>
@@ -2420,6 +2440,8 @@
       $("show-tag").oninput = (e) => { state.show.tagline = e.target.value; save(); };
       page.appendChild(boostCard());
       startBoosts();
+      page.appendChild(make(`<div class="m-widgets" id="m-widgets"></div>`, 1));
+      renderSideWidgets();
 
       if (!eps.length && !state.characters.length) {
         const start = make(`
@@ -5577,6 +5599,13 @@
       n.onclick = () => (ep ? openEpisode(ep.id) : openPage("calendar"));
       box.querySelector(".sw-tip").onclick = () => { tip[2](); sideTip++; renderSideWidgets(); };
       fitSideWidgets();
+      // Phone: the sidebar is hidden, so the streak and next-up cards also show on the dashboard
+      const mw = document.getElementById("m-widgets");
+      if (mw) {
+        mw.innerHTML = box.querySelector(".sw-streak").outerHTML + n.outerHTML;
+        mw.querySelector(".sw-streak").onclick = () => openPage("progress");
+        mw.querySelector(".sw-next").onclick = n.onclick;
+      }
     }
 
     // Only show the widgets that fit, so the sidebar never scrolls
